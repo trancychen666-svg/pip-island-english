@@ -1,7 +1,7 @@
 const root=new URL(self.registration.scope)
 const prefix='pip-'+encodeURIComponent(root.pathname)+':'
-const cacheName=prefix+'88f8c85b5ed6b7'
-const files=["/","bundle/5c37206e163b43.js","bundle/9329139e1e31c3.bin","bundle/b27709e6dcffb5.css","fonts/fredoka.woff2","audio/island.mp3","credits.html","manifest.webmanifest","art/fox-hi.webp","apple-touch-icon.png","icon192.png","fonts/OFL.txt"].map(file=>root.pathname+(file==='/'?'':file))
+const cacheName=prefix+'9a206514a5ea21'
+const files=["/","bundle/46dff327177c5e.js","bundle/9329139e1e31c3.bin","bundle/b714a192d786fd.css","fonts/fredoka.woff2","audio/island.mp3","credits.html","manifest.webmanifest","art/fox-hi.webp","apple-touch-icon.png","icon192.png","fonts/OFL.txt"].map(file=>root.pathname+(file==='/'?'':file))
 const allowed=new Set(files)
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const bucket=await caches.open(cacheName)

@@ -127,3 +127,4 @@
  .stage.pick .turn span,.stage.feed .turn span,.stage.pop .turn span,.stage.bounce .turn span,.stage.sky .turn span{display:none}
 }
 
+.stage.sky{pointer-events:auto}

@@ -22,6 +22,8 @@
 #boarding div{width:min(66vw,320px);padding:4px;background:#fffff9;border-radius:24px;box-shadow:0 4px #288ab831}
 #boarding i{display:block;height:14px;border-radius:20px;background:linear-gradient(#ffdf57,#ffa81d);transition:width .18s}
 #boarding button{padding:12px 30px;border-radius:30px;background:white;color:inherit;font:inherit;border:0}
+#boarding small{display:block;width:min(86vw,380px);font:600 14px/1.6 system-ui;color:#085473}
+#boarding small:empty{display:none}
 #boarding button[hidden]{display:none}
 </style>
 <link id="theme" rel="stylesheet" href="__CSS__">
@@ -31,10 +33,16 @@
 <img src="art/fox-hi.webp" alt="皮皮">
 <strong role="status">正在准备小岛…</strong><div><i style="width:0"></i></div>
 <button hidden onclick="location.reload()">重新加载</button>
+<small id="wxLoading"></small>
 <noscript>请在 Safari 或 Chrome 中打开游戏并允许 JavaScript。</noscript>
 </section></main>
 <dialog id="panel"></dialog>
 <div id="toast" role="status"></div>
+<script>
+if(/MicroMessenger/i.test(navigator.userAgent)){
+ document.querySelector('#wxLoading').textContent='微信里可以直接玩。想添加到主屏幕或加载遇到问题，可点右上角「···」，选择在浏览器打开。'
+}
+</script>
 <script type="module">
 const boot=document.querySelector('#boarding'), label=boot.querySelector('strong'), retry=boot.querySelector('button')
 let progress=0

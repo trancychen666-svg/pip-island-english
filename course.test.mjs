@@ -54,3 +54,20 @@ test('old checkpoints survive and new flight history stays in its slot',()=>{
  assert.equal(s.entries()[0].data.flights,3)
  assert.deepEqual(s.entries().slice(1).map(x=>x.data),[null,null])
 })
+
+import {makeCode,parseCode} from './transfer.js'
+test('progress stays in the code and resumes the unfinished level',()=>{
+ const original={...defaults(),completed:5,last:5,scene:[{id:'apple',x:30,y:45}],flights:2,lastTrip:{isle:1,items:balls},checkpoint:{id:5,step:2,order:['shell'],spots:[0,2]}}
+ info(original,'shell').seen=3
+ record(original,'banana','feed-0',true)
+ const copy=parseCode(makeCode(original))
+ assert.deepEqual(copy.checkpoint,original.checkpoint)
+ assert.deepEqual(copy.stats,original.stats)
+ assert.deepEqual(copy.scene,original.scene)
+ assert.deepEqual(copy.lastTrip,original.lastTrip)
+ assert.deepEqual(copy.book,lessons.slice(0,5).map(l=>l.prize))
+ assert.throws(()=>parseCode('not an island code'))
+ for(const mutation of [{last:82},{stats:{evil:{}}},{scene:[{id:'<img>',x:30,y:10}]},{checkpoint:{...original.checkpoint,spots:[2,2]}}]){
+  assert.throws(()=>parseCode('PIP1-'+btoa(JSON.stringify({...original,...mutation}))))
+ }
+})

@@ -1,6 +1,7 @@
+import {picker,transferIn,transferOut} from './family.js'
 import {flight,tripHome} from './flight.js'
 import {mount,url} from './art.js'
-import {prepare,installButton,guide,offline} from './install.js'
+import {prepare,installButton,guide,offline,wechat,device,standalone} from './install.js'
 import {together,worlds,lessons,defaults,phrase,sprite,info,level,crossing,pals} from './course.js'
 import * as sound from './sound.js'
 import {createSaves,keys,characters} from './saves.js'
@@ -24,6 +25,7 @@ const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="
 const img=(name,cl='')=>'<img draggable="false" class="'+cl+'" alt="" src="'+url(name)+'">'
 const slots=createSaves((()=>{try{return window.localStorage}catch{return null}})())
 let shown=[],active=null,db=defaults(),screen='',dispose=null,toastTimer,spent=0,restDue=false
+let practiceDb=null,practiceId=null,practiceWorld=0
 const sessions=characters.map(()=>({spent:0,restDue:false}))
 function conflict(){
  choose()
@@ -62,7 +64,7 @@ function choose(){
  }).join('')
  app.innerHTML='<section class="files full">'+img('sea','back')+dust(20)+img('balloon','floatingBalloon')+
  '<header><img src="'+url('logo')+'" alt="Pip’s Island 皮皮英语岛"><h1>选择冒险存档</h1></header>'+
- '<div class="slotRow">'+buttons+'</div><footer><div class="installTools"><button class="cloud hear" data-act="sample" aria-label="试听真人英语">'+icon('sound')+'试听</button><button class="cloud" data-act="manage">'+icon('family')+'管理存档</button>'+installButton()+'</div><p>'+(slots.persistent&&!full?'本机存档 · '+offline():note)+'</p></footer></section>'
+ '<div class="slotRow">'+buttons+'</div><footer><div class="installTools"><button class="cloud hear" data-act="sample" aria-label="试听真人英语">'+icon('sound')+'试听</button><button class="cloud" data-act="manage">'+icon('family')+'管理存档</button>'+installButton()+'</div><p>'+(wechat&&slots.persistent?'微信里可直接玩，常玩建议用 '+device:slots.persistent&&!full?(standalone()?'主屏幕存档':'浏览器存档')+' · '+offline():note)+'</p></footer></section>'
 }
 function openSlot(i){
  const file=slots.open(i,shown[i])
@@ -74,10 +76,10 @@ function openSlot(i){
 function manage(){
  // Re-read the three entries once. Deletion is tied to this exact snapshot.
  shown=slots.entries()
- modal('<h2>管理存档</h2><p>每格独立保存。清空后，可在选档页新开冒险。</p><div class="saveList">'+
- shown.map(({data:d},i)=>'<div>'+img(characters[i].avatar)+'<span><b>存档 '+(i+1)+' · '+characters[i].name+'</b><small>'+(d?slotTitle(d):'空存档')+'</small></span>'+
- (d?'<button class="clear" data-act="wipe" data-i="'+i+'">清空</button>':'')+'</div>').join('')+
- '</div><button class="soft" data-act="slots">'+icon('swap')+'选择存档</button>','compact manager')
+ modal('<h2>管理存档</h2><p>切换到浏览器或主屏幕时，先在这里导出进度码，再到新入口的空位导入。两边独立保存。</p><div class="saveList">'+
+ shown.map(({data:d},i)=>'<div>'+img(characters[i].avatar)+'<span><b>存档 '+(i+1)+' · '+characters[i].name+'</b><small>'+(d?slotTitle(d):'空存档')+'</small></span><div class="slotActions">'+
+ (d?(d.unreadable?'':'<button class="soft" data-act="export" data-i="'+i+'">导出</button>')+'<button class="clear" data-act="wipe" data-i="'+i+'">清空</button>':slots.persistent?'<button class="soft" data-act="import" data-i="'+i+'">导入</button>':'')+'</div></div>').join('')+
+ '</div>'+(!slots.persistent?'<p>这里无法持久保存，请换浏览器导入。</p>':'')+'<button class="soft" data-act="slots">'+icon('swap')+'选择存档</button>','compact manager')
 }
 function confirmClear(i){
  const d=shown[i]?.data
@@ -100,7 +102,7 @@ function clearSlot(i){
 window.addEventListener('storage',e=>{
  if(e.key!==null&&!keys.includes(e.key))return
  if(active?.changed())conflict()
- else if(screen==='slots'||panel.querySelector('[data-act="wipe"],[data-act="erase"]'))choose()
+ else if(screen==='slots'||panel.classList.contains('copySheet')||panel.querySelector('[data-act="wipe"],[data-act="erase"]'))choose()
 })
 function toast(msg){
  const box=$('#toast');box.textContent=msg;box.className='visible';clearTimeout(toastTimer)
@@ -122,7 +124,7 @@ function dust(n=16,sky=false){
  return '<div class="sparkles">'+Array.from({length:n},(_,i)=>'<i style="left:'+Math.random()*100+'%;top:'+((sky?0:31)+Math.random()*(sky?100:69))+'%;animation-delay:-'+Math.random()*6+'s;animation-duration:'+(3+Math.random()*3)+'s"></i>').join('')+'</div>'
 }
 function reset(next){
- dispose?.();dispose=null;close();screen=next;app.innerHTML='';$('#toast').className='';sound.quiet()
+ dispose?.();dispose=null;practiceDb=null;practiceId=null;close();screen=next;app.innerHTML='';$('#toast').className='';$('#toast').textContent='';sound.quiet()
 }
 function close(){if(screen==='slots')sound.quiet();if(panel.open)panel.close();panel.innerHTML=''}
 function modal(content,theme=''){
@@ -133,6 +135,7 @@ function modal(content,theme=''){
 function audioBtn(){return '<button class="round sound" data-act="sound" aria-label="'+(db.sound?'关闭声音':'打开声音')+'">'+icon(db.sound?'sound':'mute')+'</button>'}
 function toggle(){
  db.sound=!db.sound;config();document.querySelectorAll('.sound').forEach(el=>el.outerHTML=audioBtn())
+ if(practiceDb)practiceDb.sound=db.sound
  if(db.sound&&screen!=='play')sound.say('hello')
  if(screen==='play')$('.stage')?.dispatchEvent(new Event('soundchange'))
 }
@@ -172,6 +175,39 @@ function start(id){
  reset('play');db.last=id;save()
  const first=id===db.completed
  dispose=play({app,db,l:lessons[id],save,icon,img,homeBtn,audioBtn,dust,sparkle,at,complete:()=>complete(id,first),finish:()=>finish(id,first),toast,pause:()=>{if(restDue){rest();return true}return false}})
+}
+// A parent can lend the child a practice session without leaving settings open.
+function practice(id){
+ if(!lessons[id]||!active)return
+ reset('play')
+ practiceId=id
+ practiceWorld=lessons[id].world
+ practiceDb={...db,stats:JSON.parse(JSON.stringify(db.stats)),runs:{...db.runs},checkpoint:null}
+ const l=lessons[id]
+ const pickButton=()=>homeBtn()+'<button class="round" data-act="pickAgain" aria-label="自由练习，换一关">'+icon('book')+'</button>'
+ dispose=play({app,db:practiceDb,l,save:()=>{},icon,img,homeBtn:pickButton,audioBtn,dust,sparkle,at,toast,
+   pause:()=>{if(restDue){rest(l);return true}return false},
+   finish:()=>{
+    screen='practiceEnd'
+    app.querySelectorAll('.prompt,.object').forEach(b=>b.disabled=true)
+    const wrap=document.createElement('section')
+    wrap.className='ending practiceEnd'
+    wrap.innerHTML='<div class="endcard"><div class="prize">'+img(l.prize)+'</div><h2>'+l.name+' · 玩好啦</h2><p class="homeTip">'+l.home+'</p><div class="endbuttons"><button class="round" data-act="practice" data-i="'+id+'" aria-label="再玩一次">'+icon('replay')+'</button>'+
+     (restDue?'<button class="primary" data-act="rest">休息一下</button>':'<button class="primary" data-act="pickAgain">'+icon('book')+'换一关</button>')+
+     '<button class="round" aria-label="回到小岛" data-act="map">'+icon('home')+'</button></div></div>'
+    app.append(wrap);sound.fx('glint')
+   }})
+}
+function pickAgain(){
+ if(practiceId===null)return
+ if(restDue){rest(lessons[practiceId]);return}
+ map()
+ modal('<h2>自由选关</h2>'+picker(db,img,icon,practiceWorld)+'<button class="textbtn" data-act="map">回到小岛</button>','parent practiceList')
+}
+function changeIsland(i){
+ if(!worlds[i])return
+ practiceWorld=i
+ panel.querySelector('.pickArea').outerHTML=picker(db,img,icon,i)
 }
 function revisit(l){
  reset('play')
@@ -357,16 +393,17 @@ function parent(tab=0,keep=false){
  const panels=[
  '<div class="summary">'+[[db.completed+'/20','完成关卡'],[stats.length,'接触词项'],[multi.length,'跨天跨场景']].map(([v,t])=>'<div><strong>'+v+'</strong>'+t+'</div>').join('')+'</div>'+family+'<h3>听懂了，还是跟着提示点？</h3><p>完整听完第一遍，在两个或更多目标中，无提示地一次选中才计入独立反应。重听或提前点按不计入。至少 3 次独立反应，覆盖 2 天和 2 种场景，才标记跨天跨场景。数据只反映游戏行为，无法判定掌握或口语水平。</p>'+
  (stats.length?'<div class="statrows"><div><b>词项</b><b>接触</b><b>独立</b><b>其余完成</b></div>'+stats.sort((a,b)=>b[1].solo-a[1].solo).map(([k,s])=>'<div><b>'+phrase(k)+(level(s)===3?' ✦':'')+'</b><span>'+s.seen+'</span><span>'+s.solo+'</span><span>'+s.help+'</span></div>').join('')+'</div><p class="fine">单目标和模仿只计接触。提示、试探、静音或快速点击后的完成归入其余完成。✦ 表示跨天跨场景。</p>':'<p class="empty">先和皮皮摘一个苹果吧。玩过一关后，这里会留下观察记录。</p>'),
- '<h3>陪玩方式</h3>'+buttons('mode',[['auto','自适应'],['gentle','亲子起步'],['bold','轮流挑战']])+'<p>'+({auto:'有选择时先让孩子听完，等 6 至 8.5 秒，再单独说一次目标词。再等 4.5 秒才给视觉提示。连续两次独立选中同一词后可增加到三个物件。点上方英文随时重听。',gentle:'适合 2 岁起或刚接触英语。听辨时尽量只摆两个物件，听完后等 4.5 秒再重复词，之后再等 3 秒才指给孩子看。回声每次只模仿一个声音。',bold:'适合能听懂熟悉短句、喜欢轮流玩的孩子。最多三个物件，听完后先等 10 秒再重复，回声从两步到三步。'})[db.mode]+'</p><h3>回应邀请</h3>'+buttons('turns',[['story','故事对话'],['all','多说一说'],['off','只听和玩']])+'<p>故事对话在 7 关里给孩子留出跟说的时间。多说一说会在更多场景邀请孩子，等候也更长。可以只说一个词，随时点物品继续。游戏不使用麦克风，听不到孩子的声音，也不判分。</p><h3>休息提醒</h3>'+buttons('rest',[[5,'5 分钟'],[10,'10 分钟'],[15,'15 分钟']])+'<p>只累计本次打开后在前台游玩的时间。到点会在完成当前小步骤时提醒休息，每个岛结束也会停一停。</p><h3>背景音乐</h3>'+buttons('music',[[true,'开启'],[false,'关闭']])+'<h3>动态效果</h3>'+buttons('motion',[[false,'随系统'],[true,'减少动画']])+'<h3>本机数据</h3><p>'+(slots.persistent?'三个存档独立保存。点地图左上角的动物头像可以切换存档。进度和设置保存在本机当前浏览器。清除站点数据或切换设备可能会丢失进度。':'此浏览器禁止存储，关闭后无法保留进度。')+'游戏不要求儿童注册、录音或填写身份信息，不接广告和第三方统计。托管服务可能会记录访问日志。真人单词录音来自 Dvortygirl，部分短语由独立单词组合，情景台词含合成配音。<a href="credits.html" target="_blank" rel="noopener">录音来源与许可</a></p><button class="soft" data-act="manage">管理存档</button>',
+ '<h3>陪玩方式</h3>'+buttons('mode',[['auto','自适应'],['gentle','亲子起步'],['bold','轮流挑战']])+'<p>'+({auto:'有选择时先让孩子听完，等 6 至 8.5 秒，再单独说一次目标词。再等 4.5 秒才给视觉提示。连续两次独立选中同一词后可增加到三个物件。点上方英文随时重听。',gentle:'适合 2 岁起或刚接触英语。听辨时尽量只摆两个物件，听完后等 4.5 秒再重复词，之后再等 3 秒才指给孩子看。回声每次只模仿一个声音。',bold:'适合能听懂熟悉短句、喜欢轮流玩的孩子。最多三个物件，听完后先等 10 秒再重复，回声从两步到三步。'})[db.mode]+'</p><h3>回应邀请</h3>'+buttons('turns',[['story','故事对话'],['all','多说一说'],['off','只听和玩']])+'<p>故事对话在 7 关里给孩子留出跟说的时间。多说一说会在更多场景邀请孩子，等候也更长。可以只说一个词，随时点物品继续。游戏不使用麦克风，听不到孩子的声音，也不判分。</p><h3>休息提醒</h3>'+buttons('rest',[[5,'5 分钟'],[10,'10 分钟'],[15,'15 分钟']])+'<p>只累计本次打开后在前台游玩的时间。到点会在完成当前小步骤时提醒休息，每个岛结束也会停一停。</p><h3>背景音乐</h3>'+buttons('music',[[true,'开启'],[false,'关闭']])+'<h3>动态效果</h3>'+buttons('motion',[[false,'随系统'],[true,'减少动画']])+'<h3>本机数据</h3><p>'+(slots.persistent?'三个存档独立保存。点地图左上角的动物头像可以切换存档。进度和设置保存在本机当前浏览器。清除站点数据或切换设备可能会丢失进度。':'此浏览器禁止存储，关闭后无法保留进度。')+'微信、Safari 和主屏幕的存档可能分开，点「管理存档」可以迁移。游戏不要求儿童注册、录音或填写身份信息，不接广告和第三方统计。托管服务可能会记录访问日志。真人单词录音来自 Dvortygirl，部分短语由独立单词组合，情景台词含合成配音。<a href="credits.html" target="_blank" rel="noopener">录音来源与许可</a></p><button class="soft" data-act="manage">管理存档</button>',
  '<h3>2 到 3 岁 · 跟着兴趣走</h3><p>先玩一个动作。坐在一起点一下苹果，等孩子看、指、碰或发声，你再说 Apple。想换玩法时去地图点「飞一飞」，孩子决定方向，家长跟着做。一次玩完一个小回合就可以停。</p><h3>3 到 4 岁 · 换我来带你</h3><p>从熟悉的词走到短句。找兔子时先等孩子回应 Where’s the rabbit? 野餐时轮流要东西，允许孩子只递不说。回声里先模仿一个，再试两个。按孩子的反应调整，年龄只作参考。</p><h3>这关在家玩 · '+current.name+'</h3><p>'+current.home+'</p><h3>第一次玩</h3><p>由家长打开网站。选一个小动物，点「新开冒险」，再点「开始冒险」，先自己点一下苹果，再让孩子试。点顶部英语可以重听。请开小音量，坐在一起，孩子转身或想停就收起来。</p><h3>先听，再做，最后轮流说</h3><p>2 岁左右可以只点、看、指。孩子熟悉后，试试由家长听指令，孩子举玩具。再大些，可以轮流说 “An apple, please.” 和 “Thank you!” 每个阶段都可以用动作回应。</p><h3>看到「说说或指指」时</h3><p>家长可以先指向自己，说 “An apple, please.” 再把手掌朝向孩子，等一等。孩子说 “Apple” 或伸手指也很好。点一下水果，让小动物接住。下次把玩具苹果拿来，换孩子当客人。点上方英文可以再听。</p><h3>先听一遍，再陪孩子玩</h3><div class="models">'+['look-apple','three-apples','wheres-the-rabbit','a-banana-please','thank-you','good-night'].map(k=>'<button data-act="listen" data-key="'+k+'">'+icon('sound')+lines[k]+'</button>').join('')+'</div><h3>让熟悉的词再出现</h3><p>在苹果岛找朋友，到月亮营地再找一次。无提示反应后，系统按 1、3 或 7 天安排优先重遇，遇到困难会提早。隔天再来，如果有适合重温的物品，小船上会出现播放键。点一下帮它把老朋友送回家，也可以只玩喜欢的关卡。</p><h3>贴纸也能一起讲故事</h3><p>打开贴纸册里的贴纸剧场，点一张贴纸把它放进画里，点它听声音。点水果再点小动物，就能喂它吃东西。点球让它弹跳，点月亮哄大家睡觉。还可以拖动贴纸一起讲故事。</p>'
  ]
+ if(tab===3){practiceWorld=Math.min(3,Math.floor(db.completed/5));panels[3]=picker(db,img,icon,practiceWorld)}
  const y=panel.scrollTop
- modal('<h2>家长区 · 存档 '+(active.i+1)+'</h2><div class="tabs">'+['成长记录','游戏设置','亲子指南'].map((t,i)=>'<button data-act="tab" data-i="'+i+'" class="'+(tab===i?'on':'')+'">'+t+'</button>').join('')+'</div><div class="parentText">'+panels[tab]+'</div>','parent')
+ modal('<h2>家长区 · 存档 '+(active.i+1)+'</h2><div class="tabs">'+[0,3,1,2].map(i=>'<button data-act="tab" data-i="'+i+'" class="'+(tab===i?'on':'')+'">'+['成长记录','游戏设置','亲子指南','自由选关'][i]+'</button>').join('')+'</div><div class="parentText">'+panels[tab]+'</div>','parent')
  if(keep)panel.scrollTop=y
 }
-function rest(){
+function rest(lesson=lessons[db.last]){
  reset('rest');spent=0;restDue=false
- app.innerHTML=img('night','back')+dust(19,true)+'<section class="dream">'+img('fox-sleep')+'<h2>皮皮休息啦</h2><p>'+lessons[db.last].home+'</p><button class="soft" data-act="map">'+icon('home')+'回到小岛</button></section>'
+ app.innerHTML=img('night','back')+dust(19,true)+'<section class="dream">'+img('fox-sleep')+'<h2>皮皮休息啦</h2><p>'+lesson.home+'</p><button class="soft" data-act="map">'+icon('home')+'回到小岛</button></section>'
  sound.say('good-night')
 }
 setInterval(()=>{
@@ -381,7 +418,7 @@ document.addEventListener('click',e=>{
   sound.quiet()
   sound.configure({sound:true,music:false})
   sound.say('hello',()=>{},()=>sound.say('apple'))
-  modal(img('fox-hi','gateFox')+'<h2>声音试听</h2><p>刚才听到的是美式英语真人录音。点下面的按钮再听听。</p><div class="samples">'+['hello','apple','rabbit','blue-ball'].map(k=>'<button class="soft" data-act="demo" data-key="'+k+'">'+icon('sound')+lines[k]+'</button>').join('')+'</div><p>没有声音？播放时调高媒体音量，检查静音开关和蓝牙耳机。微信中可改用 Safari 或 Chrome 打开。</p><small>情景对话另含合成配音</small>','compact')
+  modal(img('fox-hi','gateFox')+'<h2>声音试听</h2><p>刚才听到的是美式英语真人录音。点下面的按钮再听听。</p><div class="samples">'+['hello','apple','rabbit','blue-ball'].map(k=>'<button class="soft" data-act="demo" data-key="'+k+'">'+icon('sound')+lines[k]+'</button>').join('')+'</div><p>没有声音？播放时调高媒体音量，检查静音开关和蓝牙耳机。微信中可改用 Safari 或 Chrome 打开。</p><small>情景对话另含合成配音</small>'+(wechat?'<button class="soft" data-act="install">用'+device+'打开</button>':''),'compact')
   return
  }
  if(a==='demo'){sound.quiet();sound.say(b.dataset.key);return}
@@ -393,6 +430,11 @@ document.addEventListener('click',e=>{
  if(a==='world'){island(i);return}
  if(a==='shelf'){db.completed>=i*5?shelf(i):island(i);return}
  if(a==='play'){start(i);return}
+ if(a==='pickIsland'){changeIsland(i);return}
+ if(a==='pickAgain'){pickAgain();return}
+ if(a==='practice'){if(restDue){rest(lessons[i]);return}practice(i);return}
+ if(a==='export'){transferOut(modal,panel,shown[i].data,i);return}
+ if(a==='import'){transferIn({modal,panel,slots,shown,i,choose,toast});return}
  if(a==='continue'){start(db.completed);return}
  if(a==='next'){start(db.last+1);return}
  if(a==='replay'){start(db.last);return}
@@ -409,8 +451,8 @@ document.addEventListener('click',e=>{
    const v=b.dataset.value;db[b.dataset.key]=v==='true'?true:v==='false'?false:+v||v
    config();parent(1,true);return
  }
- if(a==='rest'){rest();return}
- if(a==='install'){guide(modal,img);return}
+ if(a==='rest'){rest(practiceId===null?undefined:lessons[practiceId]);return}
+ if(a==='install'){if(screen==='slots')sound.quiet();guide(modal,img);return}
  if(a==='slots'){choose();return}
  if(a==='openSlot'){openSlot(i);return}
  if(a==='manage'){if(panel.open&&panel.classList.contains('parent'))manage();else gate(manage);return}
@@ -433,7 +475,13 @@ document.addEventListener('click',e=>{
 panel.addEventListener('click',e=>{if(e.target===panel){let r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}})
 document.addEventListener('voiceblocked',()=>{
  if(panel.open&&panel.querySelector('.samples'))panel.querySelector('small').textContent='播放受限，请再点一次单词或改用系统浏览器。'
- else toast('声音未启动，请轻点英文重听，或用系统浏览器打开')
+ else if(wechat){
+  const box=$('#toast')
+  toast('声音未启动')
+  box.insertAdjacentHTML('beforeend','<button class="audioHelp" data-act="install">换浏览器玩</button>')
+  clearTimeout(toastTimer)
+  toastTimer=setTimeout(()=>{box.className='';box.textContent=''},8500)
+ }else toast('声音未启动，请轻点英文重听，或用系统浏览器打开')
 })
 document.addEventListener('touchend',sound.unlock,{passive:true})
 document.addEventListener('pointerdown',sound.unlock,{passive:true})
