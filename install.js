@@ -9,7 +9,7 @@ function update(){
 }
 function set(s){status=s;update()}
 function ready(){working=false;set('已准备好，可离线玩')}
-async function prepare(){
+export async function prepare(){
  if(working)return
  if(!('serviceWorker' in navigator)){set('此浏览器仅支持在线玩');return}
  working=true
@@ -27,7 +27,6 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent
 window.addEventListener('appinstalled',()=>{promptEvent=null;update()})
 window.addEventListener('online',prepare)
 setTimeout(()=>{if(working){working=false;set('离线准备较慢，可重试')}},60000)
-prepare()
 export function installButton(){
  return '<button class="cloud" data-act="install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><rect x="3" y="2" width="18" height="20" rx="5"/><path d="M8 11h8M12 7v8M11 19h2"/></svg>'+(standalone()?'离线游戏':'添加到桌面')+'</button>'
 }

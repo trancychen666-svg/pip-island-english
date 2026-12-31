@@ -62,10 +62,16 @@ export function record(db,key,context,independent,day=today()){
 }
 export function support(db,key){
   const s=info(db,key)
-  if(db.mode==='gentle')return {count:2,wait:0}
-  if(db.mode==='bold')return {count:3,wait:10000}
-  const total=Object.values(db.stats).reduce((n,s)=>n+s.solo,0)
-  return {count:s.run>=2||total>=9&&s.run?3:2,wait:!s.seen||s.tries>1&&!s.run&&s.help>s.solo+1?1400:s.run?8500:5800}
+  // Milliseconds of quiet AFTER the cue. These are adjustable design choices.
+  if(db.mode==='gentle')return {count:2,wait:4500,repeat:3000}
+  if(db.mode==='bold')return {count:3,wait:10000,repeat:6500}
+  return {count:s.run>=2?3:2,wait:s.run?8500:6000,repeat:4500}
+}
+export function echoSize(db,words,step){
+ const ready=words.filter(k=>info(db,k).solo>0).length>=2
+ if(db.mode==='gentle')return [2,1]
+ if(db.mode==='bold')return [3,step===2?3:2]
+ return [ready?3:2,step===2||ready&&step===1?2:1]
 }
 export function plan(db,lesson,day=today()){
   if(lesson.review)return lesson.words.slice(0,3)
@@ -84,4 +90,21 @@ export function crossing(db,day=today()){
  if(eligible.length<2||!waiting.length)return null
  const order=[...waiting.sort((a,b)=>due(a)-due(b)),...eligible.filter(k=>!waiting.includes(k))]
  return {id:-1,world:1,name:'小船来啦',review:true,kind:'sail',words:order.slice(0,5)}
+}
+
+// Tiny shared routines. The parent follows the child's interest and can stop after one turn.
+export const routines=[
+ ['给玩具吃一口','Apple.','An apple, please.','伸手接玩具水果，孩子看或递给你就说 “Thank you!” 然后交换角色。'],
+ ['手掌坐电梯','Up!','Down.','把玩具放在手心里。孩子举手或低头时你来配音，再由孩子指挥你。'],
+ ['找一找同伴','Red.','Red ball!','选一件和球同色的衣服。先一起看颜色，再慢慢把球滚给对方。'],
+ ['花开了，又睡了','Wake up!','Good night.','手握成小花苞。孩子轻点时你张开手指，再合起来，换孩子决定什么时候开花。']
+]
+export function together(db){
+ const i=Math.min(3,Math.floor(db.completed/5))
+ const known=Object.entries(db.stats).filter(([k,v])=>v.seen&&[...fruits,...pals,'carrot','shell',...balls,...flowers].includes(k))
+ const order=known.sort((a,b)=>Number(a[1].due>today())-Number(b[1].due>today())||a[1].run-b[1].run)
+ const key=order[0]?.[0]
+ const example=key?phrase(key):'Apple'
+ const hint=pals.includes(key)?'把玩偶藏在身后。说出名字后停一下，等孩子找，再让孩子藏。':balls.includes(key)||flowers.includes(key)?'在家里找同色的东西。先等孩子看向它，再说一次颜色。':'找一件实物或画一张图，和另一件东西放在一起。说一次名字后等孩子指给你看，换位置再玩一次。'
+ return {routine:routines[i],example,hint}
 }

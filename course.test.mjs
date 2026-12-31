@@ -1,0 +1,56 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {defaults,support,echoSize,balls,lessons,info,record,level,crossing,today,plan} from './course.js'
+import {createSaves,keys} from './saves.js'
+import {clips} from './voices.js'
+import {lines} from './lines.js'
+import {readFileSync as read,existsSync} from 'node:fs'
+test('all speech and all packed art are local',()=>{
+ assert.deepEqual(Object.keys(lines).sort(),Object.keys(clips).sort())
+ const html=read('index.html','utf8')
+ const files=[...new Set(html.match(/bundle\/[a-f0-9]{14}\.(js|css|bin)/g))]
+ assert.equal(files.length,3)
+ const worker=read('sw.js','utf8')
+ for(const f of files){assert(existsSync(f));assert(worker.includes(f))}
+ const entries=JSON.parse(html.match(/const list=(\[.*\]), images=/)[1])
+ assert.equal(entries.length,52)
+ assert.equal(entries.reduce((s,[,n])=>s+n,0),read(files.find(f=>f.endsWith('.bin'))).length)
+ for(const {words} of lessons)for(const word of words)assert(clips[word])
+})
+test('no immediate visual help; width and echo respond to evidence per word',()=>{
+ const d=defaults()
+ assert.deepEqual(support(d,'apple'),{wait:6000,repeat:4500,count:2})
+ for(let i=0;i<9;i++)record(d,'bear','wood',true)
+ assert.equal(support(d,'apple').count,2)
+ assert.equal(support(d,'bear').count,3)
+ assert.deepEqual(echoSize(d,balls,0),[2,1])
+ d.mode='gentle'
+ assert.deepEqual(echoSize(d,balls,2),[2,1])
+ d.mode='bold'
+ assert.deepEqual(echoSize(d,balls,2),[3,3])
+})
+test('free encounters are not tests; crossing revisits due words only once per day',()=>{
+ const d=defaults(),day=today()
+ for(const k of ['apple','banana'])info(d,k).seen++
+ assert.equal(crossing(d,day),null)
+ assert.equal(level(info(d,'apple')),0)
+ const trip=crossing(d,day+1)
+ assert.equal(plan(d,trip).length,2)
+ for(const k of trip.words)info(d,k).reviewed=day+1
+ assert.equal(crossing(d,day+1),null)
+ record(d,'apple','fruit',false)
+ assert.equal(info(d,'apple').solo,0)
+ for(let i=0;i<3;i++)record(d,'apple','fruit',true,day)
+ assert.equal(level(info(d,'apple')),2)
+ record(d,'apple','lunch',true,day+1)
+ assert.equal(level(info(d,'apple')),3)
+})
+test('old checkpoints survive and new flight history stays in its slot',()=>{
+ const m=new Map([[keys[0],JSON.stringify({v:1,completed:2,book:['apple','rabbit'],checkpoint:{id:2,step:1}})]])
+ const s=createSaves({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)})
+ const slot=s.open(0,s.entries()[0])
+ slot.data.flights=3;assert(slot.save())
+ assert.equal(s.entries()[0].data.checkpoint.step,1)
+ assert.equal(s.entries()[0].data.flights,3)
+ assert.deepEqual(s.entries().slice(1).map(x=>x.data),[null,null])
+})

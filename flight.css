@@ -1,0 +1,44 @@
+.map .toy-air{z-index:5;min-width:50px;min-height:52px}
+.toy-air span{position:absolute;bottom:-.85em;background:#fffbe8;border:2px solid white;border-radius:3em;font-size:clamp(13px,1.85vmin,20px);white-space:nowrap;padding:.23em .6em;color:#824118;box-shadow:0 3px #117da34a}
+.flight{isolation:isolate;animation:appear .45s both}
+.flight .back{width:130%;max-width:none;left:-15%;object-fit:fill;height:215%;top:-5%}
+.flight.starlit .back,.flight.arrival .back{height:100%;top:0;object-fit:cover}
+.flightLine{font:600 clamp(19px,4.8vmin,36px) Fredoka,sans-serif;padding-inline:.85em;gap:.38em}
+.flightLine svg{width:1em;color:#109698}
+.horizon{position:absolute;left:42%;bottom:11%;width:min(35vw,45vh);opacity:.82;z-index:-1}
+.starlit .horizon{display:none}
+.airspace{position:absolute;inset:calc(var(--top) + var(--ui) + 2vh) 2vw 16%}
+.ship{position:absolute;left:24%;top:50%;translate:-50% -50%;width:min(36vw,34vh);animation:floatAir 4s ease-in-out infinite;touch-action:none;z-index:4}
+.ship img:first-child{width:100%;filter:drop-shadow(0 6px 6px #14587938)}
+.ship .pilot{position:absolute;width:34%;bottom:16%;left:33%;clip-path:inset(0 0 27% 0);translate:0 26%}
+.airGift{position:absolute;left:74%;translate:-50% -50%;width:min(31vw,30vh);aspect-ratio:1;animation:floatAir 3.6s infinite,appear .36s;transition:opacity .25s}
+.airGift img{width:68%;height:68%;z-index:1;filter:drop-shadow(0 4px 3px #1656813b)}
+.airGift:first-child{top:24%}.airGift:last-child{top:76%;animation-delay:-1.8s,0s}
+@keyframes floatAir{0%,100%{translate:-50% -50%}50%{translate:-50% -55%}}
+.freight,.arrivalNote{position:absolute;bottom:max(env(safe-area-inset-bottom),4%);left:50%;translate:-50% 0;display:flex;gap:2vmin;border-radius:99px;padding:1.4vmin;background:#fff8e4ee;border:3px solid white;box-shadow:0 5px #0c64974a}
+.freight i,.freight button{display:grid;place-items:center;width:clamp(36px,11vmin,90px);aspect-ratio:1;border-radius:50%;background:#e8d4ad;box-shadow:inset 0 3px #93613023}
+.freight img{width:83%;height:83%}
+.arrival .freight{background:transparent;border:none;box-shadow:none;gap:4vw;bottom:9%;animation:entry .52s both}
+.arrival .freight button{width:min(26vw,24vh);background:#fff6dc;box-shadow:inset 0 -6px #ffe3ae,0 6px 0 #82501947;border:3px solid #fff}
+.recipient{position:absolute;left:50%;top:45%;translate:-50% -50%;height:min(55vw,37vh);animation:entry .55s both}
+.recipient>img:first-child{height:100%;width:auto;max-width:none;animation:breathe 3s infinite;filter:drop-shadow(0 9px 6px #68391c52)}
+.returnBall{position:absolute;width:50%;top:20%;right:0}
+.souvenirs{position:absolute;inset:0;pointer-events:none}
+.souvenirs img{position:absolute;top:46%;left:7%;width:19vmin;max-height:19vmin}
+.souvenirs img:nth-child(2){left:auto;right:8%;top:42%}
+.souvenirs img:nth-child(3){top:31%;left:13%}
+.starlit .souvenirs img{filter:drop-shadow(0 0 9px #ffec80);top:24%}
+.starlit .souvenirs img:nth-child(3){top:47%}
+.arrivalNote{width:min(90%,460px);border-radius:25px;display:block;text-align:center;padding:14px 17px;animation:appear .42s both}
+.arrivalNote div{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.arrivalNote button{font-size:clamp(14px,3vmin,18px);padding:.6em 1em}
+.arrivalNote button+button{background:#ffdc72;color:#77411f}
+@media(orientation:landscape) and (max-height:650px){
+ .map .toy-air{min-width:38px;top:28%}
+ .airGift{width:26vh}
+ .arrivalNote{width:48%;bottom:5%;left:70%}
+ .arrivalNote p{font-size:14px}
+ .arrival:has(.arrivalNote) .recipient{left:27%;top:58%}
+ .arrival:has(.arrivalNote) .souvenirs{display:none}
+}
+@media(max-height:620px) and (orientation:portrait){.arrivalNote p{font-size:14px}.arrivalNote{bottom:2%;padding:9px}.arrivalNote button{min-height:42px}}

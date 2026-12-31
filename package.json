@@ -1,0 +1,7 @@
+{
+  "name": "pip-island-english",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "node build.mjs", "test": "node --test course.test.mjs"},
+  "devDependencies": {"esbuild": "0.28.2", "sharp": "0.35.6"}
+}

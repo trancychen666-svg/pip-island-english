@@ -1,5 +1,7 @@
-import {installButton,guide,offline} from './install.js'
-import {worlds,lessons,defaults,phrase,sprite,info,level,crossing,pals} from './course.js'
+import {flight,tripHome} from './flight.js'
+import {mount,url} from './art.js'
+import {prepare,installButton,guide,offline} from './install.js'
+import {together,worlds,lessons,defaults,phrase,sprite,info,level,crossing,pals} from './course.js'
 import * as sound from './sound.js'
 import {createSaves,keys,characters} from './saves.js'
 import {play} from './stage.js'
@@ -19,7 +21,7 @@ const icons={
  rest:'<path d="M10 3C6 10 14 18 21 14A9 9 0 1 1 10 3Z"/>'
 }
 const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round" stroke-linejoin="round">'+icons[id]+'</svg>'
-const img=(name,cl='')=>'<img draggable="false" class="'+cl+'" alt="" src="art/'+name+'.webp">'
+const img=(name,cl='')=>'<img draggable="false" class="'+cl+'" alt="" src="'+url(name)+'">'
 const slots=createSaves((()=>{try{return window.localStorage}catch{return null}})())
 let shown=[],active=null,db=defaults(),screen='',dispose=null,toastTimer,spent=0,restDue=false
 const sessions=characters.map(()=>({spent:0,restDue:false}))
@@ -59,7 +61,7 @@ function choose(){
    '<span class="fileLabel"><b>'+name+'</b><span>'+slotTitle(d)+'</span><span class="fileAction">'+icon(d?'play':'plus')+label+'</span></span></button>'
  }).join('')
  app.innerHTML='<section class="files full">'+img('sea','back')+dust(20)+img('balloon','floatingBalloon')+
- '<header><img src="art/logo.webp" alt="Pip’s Island 皮皮英语岛"><h1>选择冒险存档</h1></header>'+
+ '<header><img src="'+url('logo')+'" alt="Pip’s Island 皮皮英语岛"><h1>选择冒险存档</h1></header>'+
  '<div class="slotRow">'+buttons+'</div><footer><div class="installTools"><button class="cloud hear" data-act="sample" aria-label="试听真人英语">'+icon('sound')+'试听</button><button class="cloud" data-act="manage">'+icon('family')+'管理存档</button>'+installButton()+'</div><p>'+(slots.persistent&&!full?'本机存档 · '+offline():note)+'</p></footer></section>'
 }
 function openSlot(i){
@@ -151,7 +153,7 @@ function layout(){
 function map(){
  reset('map')
  const cur=Math.min(3,Math.floor(db.completed/5)),review=crossing(db)
- app.innerHTML='<section class="map">'+img('sea','back')+dust(28)+'<header class="top"><div class="actions saveTools"><button class="cloud switchFile" data-act="slots" aria-label="切换存档，当前存档 '+(active.i+1)+'">'+img(characters[active.i].avatar)+'<span>存档 </span>'+(active.i+1)+icon('swap')+'</button><button class="cloud counter" aria-label="已收集 '+db.completed+' 颗星星" data-act="collection">'+img('gold')+db.completed+'</button></div><div class="actions">'+audioBtn()+'<button data-act="parent" aria-label="家长区" class="cloud">'+icon('family')+'家长区</button></div></header><img class="logo" src="art/logo.webp" alt="Pip’s Island 皮皮英语岛">'+
+ app.innerHTML='<section class="map">'+img('sea','back')+dust(28)+'<header class="top"><div class="actions saveTools"><button class="cloud switchFile" data-act="slots" aria-label="切换存档，当前存档 '+(active.i+1)+'">'+img(characters[active.i].avatar)+'<span>存档 </span>'+(active.i+1)+icon('swap')+'</button><button class="cloud counter" aria-label="已收集 '+db.completed+' 颗星星" data-act="collection">'+img('gold')+db.completed+'</button></div><div class="actions">'+audioBtn()+'<button data-act="parent" aria-label="家长区" class="cloud">'+icon('family')+'家长区</button></div></header><img class="logo" src="'+url('logo')+'" alt="Pip’s Island 皮皮英语岛">'+
  '<svg class="trail" aria-hidden="true"><path/></svg>'+
  worlds.map(([name,,en],i)=>{
   const locked=i>cur,next=i===cur&&db.completed<20
@@ -159,7 +161,7 @@ function map(){
    (i===cur?'<span class="shadow"></span>'+img('fox-hi','smallPip'):'')+
    (next?'<span class="start">'+icon('play')+(db.completed||db.checkpoint?.step?'继续冒险':'开始冒险')+'</span>':'<span class="tinycap '+(locked?'':'done')+'">'+img(locked?'lock':'gold')+name+'</span>')+'</button>'
  }).join('')+
- '<button class="toy toy-boat" data-act="boat" aria-label="'+(review?'小船带来了老朋友':'玩一玩小帆船')+'">'+img('boat')+(review?'<span class="returning">'+icon('play')+'</span>':'')+'</button><button class="toy toy-air" data-act="balloon" aria-label="玩一玩热气球">'+img('balloon')+'</button>'+
+ '<button class="toy toy-boat" data-act="boat" aria-label="'+(review?'小船带来了老朋友':'玩一玩小帆船')+'">'+img('boat')+(review?'<span class="returning">'+icon('play')+'</span>':'')+'</button><button class="toy toy-air" data-act="balloon" aria-label="热气球，飞去送礼物">'+img('balloon')+'<span>飞一飞</span></button>'+
  '<button class="book" data-act="collection">'+img('journal')+'<span>贴纸册</span></button></section>'
  layout()
  if(!slots.persistent)toast('浏览器未开启存储，本次进度只能暂时保留')
@@ -234,8 +236,8 @@ function theatre(bg=db.sceneBg||0){
  const reduce=db.motion||matchMedia('(prefers-reduced-motion:reduce)').matches
  function gesture(el,src,restore,ms=1400){
   const im=el.firstElementChild
-  im.src='art/'+src+'.webp'
-  setTimeout(()=>{if(im.isConnected)im.src='art/'+restore+'.webp'},ms)
+  im.src=url(src)
+  setTimeout(()=>{if(im.isConnected)im.src=url(restore)},ms)
  }
  function feed(i,j){
   const fruit=area.children[i],friend=area.children[j],snack=db.scene[i],pal=db.scene[j]
@@ -348,12 +350,15 @@ function gate(next=parent){
 function parent(tab=0,keep=false){
  const stats=Object.entries(db.stats).filter(([,s])=>s.seen),multi=stats.filter(([,s])=>level(s)===3)
  const current=lessons[db.last]
+ const {routine:[topic,first,next,tryIt],example,hint}=together(db)
+ const family='<h3>今天的小任务 · '+topic+'</h3><p><b>'+first+'　'+next+'</b><br>'+tryIt+'</p><h3>换个地方遇见 '+example+'</h3><p>'+hint+'</p>'+
+ (db.lastTrip?'<h3>孩子的热气球之旅 · '+db.flights+' 次</h3><p>上次带去了 '+db.lastTrip.items.map(phrase).join('、')+'。'+tripHome(db.lastTrip.isle)+'</p>':'<h3>去热气球上玩</h3><p>地图左上角点「飞一飞」。孩子自己决定往上或往下飞。点礼物就能飞过去，带上三件后送给小动物。每条路都行，只计接触。</p>')
  const buttons=(key,items)=>'<div class="segments">'+items.map(([v,t])=>'<button class="'+(db[key]===v?'selected':'')+'" data-act="option" data-key="'+key+'" data-value="'+v+'" aria-pressed="'+(db[key]===v)+'">'+t+'</button>').join('')+'</div>'
  const panels=[
- '<div class="summary">'+[[db.completed+'/20','完成关卡'],[stats.length,'接触词项'],[multi.length,'跨天跨场景']].map(([v,t])=>'<div><strong>'+v+'</strong>'+t+'</div>').join('')+'</div><h3>今天可以这样陪玩</h3><p>'+current.home+'</p><h3>听懂了，还是跟着提示点？</h3><p>首次听见后，在两个或更多目标中，无提示地一次选中才计入独立反应。至少 3 次独立反应，覆盖 2 天和 2 种场景，才标记跨天跨场景。数据只反映游戏行为，无法判定掌握或口语水平。</p>'+
+ '<div class="summary">'+[[db.completed+'/20','完成关卡'],[stats.length,'接触词项'],[multi.length,'跨天跨场景']].map(([v,t])=>'<div><strong>'+v+'</strong>'+t+'</div>').join('')+'</div>'+family+'<h3>听懂了，还是跟着提示点？</h3><p>完整听完第一遍，在两个或更多目标中，无提示地一次选中才计入独立反应。重听或提前点按不计入。至少 3 次独立反应，覆盖 2 天和 2 种场景，才标记跨天跨场景。数据只反映游戏行为，无法判定掌握或口语水平。</p>'+
  (stats.length?'<div class="statrows"><div><b>词项</b><b>接触</b><b>独立</b><b>其余完成</b></div>'+stats.sort((a,b)=>b[1].solo-a[1].solo).map(([k,s])=>'<div><b>'+phrase(k)+(level(s)===3?' ✦':'')+'</b><span>'+s.seen+'</span><span>'+s.solo+'</span><span>'+s.help+'</span></div>').join('')+'</div><p class="fine">单目标和模仿只计接触。提示、试探、静音或快速点击后的完成归入其余完成。✦ 表示跨天跨场景。</p>':'<p class="empty">先和皮皮摘一个苹果吧。玩过一关后，这里会留下观察记录。</p>'),
- '<h3>陪玩方式</h3>'+buttons('mode',[['auto','跟着孩子'],['gentle','多些提示'],['bold','挑战一下']])+'<p>'+({auto:'根据每个词的反应调整提示等待时间和物件数量。新词先示范，熟悉后再多等一会儿。',gentle:'适合刚接触英语、约 2 岁起亲子共玩。大人先示范点按，正确目标会发光。',bold:'适合能理解短句的孩子。尽量同时出现三个物件，稍后才给提示，回声游戏会有更长的顺序。'})[db.mode]+'</p><h3>开口邀请</h3>'+buttons('turns',[['story','故事对话'],['all','多说一说'],['off','只听和玩']])+'<p>故事对话在 7 关里给孩子留出跟说的时间。多说一说会在更多场景邀请孩子，等候也更长。可以只说一个词，随时点物品继续。游戏不使用麦克风，听不到孩子的声音，也不判分。</p><h3>休息提醒</h3>'+buttons('rest',[[5,'5 分钟'],[10,'10 分钟'],[15,'15 分钟']])+'<p>只累计本次打开后在前台游玩的时间。到点会在完成当前小步骤时提醒休息，每个岛结束也会停一停。</p><h3>背景音乐</h3>'+buttons('music',[[true,'开启'],[false,'关闭']])+'<h3>动态效果</h3>'+buttons('motion',[[false,'随系统'],[true,'减少动画']])+'<h3>本机数据</h3><p>'+(slots.persistent?'三个存档独立保存。点地图左上角的动物头像可以切换存档。进度和设置保存在本机当前浏览器。清除站点数据或切换设备可能会丢失进度。':'此浏览器禁止存储，关闭后无法保留进度。')+'游戏不要求儿童注册、录音或填写身份信息，不接广告和第三方统计。托管服务可能会记录访问日志。真人单词录音来自 Dvortygirl，部分短语由独立单词组合，情景台词含合成配音。<a href="credits.html" target="_blank" rel="noopener">录音来源与许可</a></p><button class="soft" data-act="manage">管理存档</button>',
- '<h3>第一次玩</h3><p>由家长打开网站。选一个小动物，点「新开冒险」，再点「开始冒险」，先自己点一下苹果，再让孩子试。点顶部英语可以重听。请开小音量，坐在一起，孩子转身或想停就收起来。</p><h3>先听，再做，最后轮流说</h3><p>2 岁左右可以只点、看、指。孩子熟悉后，试试由家长听指令，孩子举玩具。再大些，可以轮流说 “An apple, please.” 和 “Thank you!” 每个阶段都可以用动作回应。</p><h3>看到「轮到你说」时</h3><p>家长可以先指向自己，说 “An apple, please.” 再把手掌朝向孩子，等一等。孩子说 “Apple” 或伸手指也很好。点一下水果，让小动物接住。下次把玩具苹果拿来，换孩子当客人。点上方英文可以再听。</p><h3>先听一遍，再陪孩子玩</h3><div class="models">'+['look-apple','three-apples','wheres-the-rabbit','a-banana-please','thank-you','good-night'].map(k=>'<button data-act="listen" data-key="'+k+'">'+icon('sound')+lines[k]+'</button>').join('')+'</div><h3>让熟悉的词再出现</h3><p>在苹果岛找朋友，到月亮营地再找一次。无提示反应后，系统按 1、3 或 7 天安排优先重遇，遇到困难会提早。隔天再来，如果有适合重温的物品，小船上会出现播放键。点一下帮它把老朋友送回家，也可以只玩喜欢的关卡。</p><h3>贴纸也能一起讲故事</h3><p>打开贴纸册里的贴纸剧场，点一张贴纸把它放进画里，点它听声音。点水果再点小动物，就能喂它吃东西。点球让它弹跳，点月亮哄大家睡觉。还可以拖动贴纸一起讲故事。</p>'
+ '<h3>陪玩方式</h3>'+buttons('mode',[['auto','自适应'],['gentle','亲子起步'],['bold','轮流挑战']])+'<p>'+({auto:'有选择时先让孩子听完，等 6 至 8.5 秒，再单独说一次目标词。再等 4.5 秒才给视觉提示。连续两次独立选中同一词后可增加到三个物件。点上方英文随时重听。',gentle:'适合 2 岁起或刚接触英语。听辨时尽量只摆两个物件，听完后等 4.5 秒再重复词，之后再等 3 秒才指给孩子看。回声每次只模仿一个声音。',bold:'适合能听懂熟悉短句、喜欢轮流玩的孩子。最多三个物件，听完后先等 10 秒再重复，回声从两步到三步。'})[db.mode]+'</p><h3>回应邀请</h3>'+buttons('turns',[['story','故事对话'],['all','多说一说'],['off','只听和玩']])+'<p>故事对话在 7 关里给孩子留出跟说的时间。多说一说会在更多场景邀请孩子，等候也更长。可以只说一个词，随时点物品继续。游戏不使用麦克风，听不到孩子的声音，也不判分。</p><h3>休息提醒</h3>'+buttons('rest',[[5,'5 分钟'],[10,'10 分钟'],[15,'15 分钟']])+'<p>只累计本次打开后在前台游玩的时间。到点会在完成当前小步骤时提醒休息，每个岛结束也会停一停。</p><h3>背景音乐</h3>'+buttons('music',[[true,'开启'],[false,'关闭']])+'<h3>动态效果</h3>'+buttons('motion',[[false,'随系统'],[true,'减少动画']])+'<h3>本机数据</h3><p>'+(slots.persistent?'三个存档独立保存。点地图左上角的动物头像可以切换存档。进度和设置保存在本机当前浏览器。清除站点数据或切换设备可能会丢失进度。':'此浏览器禁止存储，关闭后无法保留进度。')+'游戏不要求儿童注册、录音或填写身份信息，不接广告和第三方统计。托管服务可能会记录访问日志。真人单词录音来自 Dvortygirl，部分短语由独立单词组合，情景台词含合成配音。<a href="credits.html" target="_blank" rel="noopener">录音来源与许可</a></p><button class="soft" data-act="manage">管理存档</button>',
+ '<h3>2 到 3 岁 · 跟着兴趣走</h3><p>先玩一个动作。坐在一起点一下苹果，等孩子看、指、碰或发声，你再说 Apple。想换玩法时去地图点「飞一飞」，孩子决定方向，家长跟着做。一次玩完一个小回合就可以停。</p><h3>3 到 4 岁 · 换我来带你</h3><p>从熟悉的词走到短句。找兔子时先等孩子回应 Where’s the rabbit? 野餐时轮流要东西，允许孩子只递不说。回声里先模仿一个，再试两个。按孩子的反应调整，年龄只作参考。</p><h3>这关在家玩 · '+current.name+'</h3><p>'+current.home+'</p><h3>第一次玩</h3><p>由家长打开网站。选一个小动物，点「新开冒险」，再点「开始冒险」，先自己点一下苹果，再让孩子试。点顶部英语可以重听。请开小音量，坐在一起，孩子转身或想停就收起来。</p><h3>先听，再做，最后轮流说</h3><p>2 岁左右可以只点、看、指。孩子熟悉后，试试由家长听指令，孩子举玩具。再大些，可以轮流说 “An apple, please.” 和 “Thank you!” 每个阶段都可以用动作回应。</p><h3>看到「说说或指指」时</h3><p>家长可以先指向自己，说 “An apple, please.” 再把手掌朝向孩子，等一等。孩子说 “Apple” 或伸手指也很好。点一下水果，让小动物接住。下次把玩具苹果拿来，换孩子当客人。点上方英文可以再听。</p><h3>先听一遍，再陪孩子玩</h3><div class="models">'+['look-apple','three-apples','wheres-the-rabbit','a-banana-please','thank-you','good-night'].map(k=>'<button data-act="listen" data-key="'+k+'">'+icon('sound')+lines[k]+'</button>').join('')+'</div><h3>让熟悉的词再出现</h3><p>在苹果岛找朋友，到月亮营地再找一次。无提示反应后，系统按 1、3 或 7 天安排优先重遇，遇到困难会提早。隔天再来，如果有适合重温的物品，小船上会出现播放键。点一下帮它把老朋友送回家，也可以只玩喜欢的关卡。</p><h3>贴纸也能一起讲故事</h3><p>打开贴纸册里的贴纸剧场，点一张贴纸把它放进画里，点它听声音。点水果再点小动物，就能喂它吃东西。点球让它弹跳，点月亮哄大家睡觉。还可以拖动贴纸一起讲故事。</p>'
  ]
  const y=panel.scrollTop
  modal('<h2>家长区 · 存档 '+(active.i+1)+'</h2><div class="tabs">'+['成长记录','游戏设置','亲子指南'].map((t,i)=>'<button data-act="tab" data-i="'+i+'" class="'+(tab===i?'on':'')+'">'+t+'</button>').join('')+'</div><div class="parentText">'+panels[tab]+'</div>','parent')
@@ -365,8 +370,8 @@ function rest(){
  sound.say('good-night')
 }
 setInterval(()=>{
- if(document.hidden||panel.open||!['play','theatre'].includes(screen))return
- if(++spent>=db.rest*60){restDue=true;if(screen==='theatre')rest()}
+ if(document.hidden||panel.open||!['play','theatre','flight'].includes(screen))return
+ if(++spent>=db.rest*60){restDue=true;if(screen!=='play')rest()}
 },1000)
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-act]');if(!b||b.disabled)return
@@ -415,9 +420,14 @@ document.addEventListener('click',e=>{
  if(a==='sticker'||a==='prize'){sound.say(stickerVoice(lessons[a==='prize'?db.last:i].prize));b.animate([{rotate:'0deg'},{rotate:'13deg'},{rotate:'-8deg'},{rotate:'0deg'}],350);return}
  if(a==='locked'){sound.fx('tap');b.animate([{scale:1},{scale:1.15},{scale:1}],350);return}
  if(a==='boat'&&crossing(db)){revisit(crossing(db));return}
- if(a==='boat'||a==='balloon'){
-  const boat=a==='boat';sound.say(boat?'splash':'up');sparkle(...at(b),9,boat)
-  if(!db.motion)b.animate(boat?[{transform:'none'},{transform:'translateX(60%) rotate(15deg)'},{transform:'none'}]:[{transform:'none'},{transform:'translateY(-80%) rotate(10deg)'},{transform:'none'}],{duration:1600,easing:'ease-in-out'})
+ if(a==='balloon'){
+  reset('flight')
+  dispose=flight({app,db,img,save,homeBtn,audioBtn,dust,sparkle,at,icon})
+  return
+ }
+ if(a==='boat'){
+  sound.say('splash');sparkle(...at(b),9,true)
+  if(!db.motion)b.animate([{transform:'none'},{transform:'translateX(60%) rotate(15deg)'},{transform:'none'}],{duration:1600,easing:'ease-in-out'})
  }
 })
 panel.addEventListener('click',e=>{if(e.target===panel){let r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}})
@@ -428,4 +438,8 @@ document.addEventListener('voiceblocked',()=>{
 document.addEventListener('touchend',sound.unlock,{passive:true})
 document.addEventListener('pointerdown',sound.unlock,{passive:true})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.open&&active&&screen!=='map')map()})
-choose()
+export function launch(images){
+ mount(images)
+ choose()
+ setTimeout(prepare,300)
+}

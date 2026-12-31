@@ -1,0 +1,35 @@
+const root=new URL(self.registration.scope)
+const prefix='pip-'+encodeURIComponent(root.pathname)+':'
+const cacheName=prefix+'__VERSION__'
+const files=__FILES__.map(file=>root.pathname+(file==='/'?'':file))
+const allowed=new Set(files)
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const bucket=await caches.open(cacheName)
+ let next=0
+ async function load(){
+  while(next<files.length){
+   const path=files[next++]
+   const immutable=path.startsWith(root.pathname+'bundle/')
+   const response=await fetch(path,{cache:immutable?'force-cache':'no-cache'})
+   if(!response.ok||response.redirected||(path!==root.pathname&&path!==root.pathname+'credits.html'&&response.headers.get('content-type')?.includes('text/html')))throw Error(path)
+   if(path===root.pathname){
+    const page=await response.clone().text()
+    if(files.filter(name=>name.startsWith(root.pathname+'bundle/')).some(name=>!page.includes(name.slice(root.pathname.length))))throw Error('Page not yet updated')
+   }
+   await bucket.put(path,response)
+  }
+ }
+ await Promise.all(Array.from({length:2},load))
+ await self.skipWaiting()
+})()))
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ for(const k of await caches.keys())if((k.startsWith(prefix)||(root.pathname==='/'&&/^pip-[a-f0-9]{14}$/.test(k)))&&k!==cacheName)await caches.delete(k)
+ await self.clients.claim()
+})()))
+self.addEventListener('fetch',e=>{
+ const u=new URL(e.request.url)
+ if(u.origin!==location.origin||e.request.method!=='GET')return
+ const path=u.pathname===root.pathname+'index.html'?root.pathname:u.pathname
+ if(!allowed.has(path))return
+ e.respondWith(caches.open(cacheName).then(c=>c.match(path)).then(hit=>hit||fetch(e.request)))
+})

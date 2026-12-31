@@ -1,4 +1,5 @@
-import {worlds,plan,phrase,sprite,info,record,support,shuffled,pals,requests,today} from './course.js'
+import {url} from './art.js'
+import {echoSize,worlds,plan,phrase,sprite,info,record,support,shuffled,pals,requests,today} from './course.js'
 import * as sound from './sound.js'
 import {lines,teacher} from './lines.js'
 const pointer='<svg class="hand" viewBox="0 0 65 78" aria-hidden="true"><path d="M18 38V11q0-12 11-9 5 1 5 9v15q7-7 13 1 6-2 10 4 8 0 7 11l-4 18q-1 5-8 9v6H25v-7Q10 58 3 43q-4-10 6-10 4 0 9 5Z" fill="#fffcf0" stroke="#995823" stroke-linejoin="round" stroke-width="3"/><path d="M34 26v10M46 27v10M56 31v9" fill="none" stroke="#c88c46" stroke-width="3" stroke-linecap="round"/></svg>'
@@ -36,7 +37,6 @@ export function play(env){
  if(k==='feed')warm.push(...words.map(key=>requests[key]))
  if(k==='hide')warm.push(...words.map(key=>'wheres-the-'+key))
  sound.warm(warm)
- ;[...words.map(sprite),...pals.flatMap(p=>[p,p+'-jump',p+'-sleep']),'fox-eat',l.prize].filter(Boolean).forEach(key=>{const i=new Image();i.src='art/'+key+'.webp'})
  const pic=(name,x,y,s,c='')=>'<div class="prop '+c+'" style="'+pos(x,y,s)+'">'+img(name)+'</div>'
  const obj=(name,x,y,s,c='',inner=img(sprite(name)))=>'<button class="object '+c+'" data-key="'+name+'" aria-label="'+phrase(name)+'" style="'+pos(x,y,s)+'"><span class="piece">'+inner+'</span></button>'
  function steps(){
@@ -71,12 +71,16 @@ export function play(env){
    const r=ref
    sound.say(text,duration=>{
     show()
-    if(listen&&r&&ref===r)r.readyAt=performance.now()+Math.max(570,duration*1000)
+    if(listen&&r&&ref===r)r.readyAt=Infinity
    },done)
  }
  function reveal(){
    if(!ref||hold||!ref.el?.isConnected)return
    ref.help=true
+   if(ref.free&&all('.object').length>1){
+    all('.object').forEach(el=>el.classList.add('hint'))
+    return
+   }
    ref.el.classList.add('hint')
    if(!ref.el.querySelector('.hand'))ref.el.insertAdjacentHTML('beforeend',pointer)
    if(k==='feed'&&!$('.wish'))$('.guest')?.insertAdjacentHTML('beforeend','<b class="wish">'+img(ref.key)+'</b>')
@@ -92,36 +96,50 @@ export function play(env){
  function model(r){
    dropTurn()
    const invite=canInvite(),token=turnSerial
+   const valid=()=>!hold&&!dead&&ref===r&&token===turnSerial&&!document.hidden
+   if(!db.sound){speak(r.voice);reveal();return}
+   const prefs=support(db,r.key)
+   // A new utterance, a tap, or a screen change invalidates every older cue.
+   r.readyAt=Infinity
    speak(r.voice,true,()=>{
-     if(token!==turnSerial||!invite||hold||dead||ref!==r||!db.sound||document.hidden)return
+     if(!valid())return
+     r.readyAt=performance.now()
+     const wait=r.free&&!invite&&db.mode!=='bold'?4000:prefs.wait
+     delay(wait,()=>{
+       if(!valid()||r.el.classList.contains('hint'))return
+       if(r.free){reveal();return}
+       r.help=true
+       if(!reduced())$('.prompt').animate([{scale:1},{scale:1.06},{scale:1}],{duration:620})
+       speak(r.key,false,()=>delay(prefs.repeat,()=>{if(valid())reveal()}))
+     })
+     if(!invite)return
      const line=lines[r.voice]||phrase(r.voice)
      const bubble=document.createElement('div')
      bubble.className='turn'
      bubble.setAttribute('role','status')
-     bubble.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round"><path fill="#ceefe5" d="M24 5a18 18 0 1 0 0 34l-2-6c6-2 8-6 8-11l-4-2V12Z"/><path d="M11 14q3-3 6 0M19 25q2 3 6 1M34 16q6 6 0 12M40 11q10 11 0 22"/></svg><b>轮到你说</b><span lang="en">'+line+'</span>'
+     bubble.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round"><path fill="#ceefe5" d="M24 5a18 18 0 1 0 0 34l-2-6c6-2 8-6 8-11l-4-2V12Z"/><path d="M11 14q3-3 6 0M19 25q2 3 6 1M34 16q6 6 0 12M40 11q10 11 0 22"/></svg><b>说说或指指</b><span lang="en">'+line+'</span>'
      stage.append(bubble)
-     delay(db.turns==='all'?6600:4200,()=>{bubble.remove();if(token===turnSerial&&ref===r&&!hold)reveal()})
+     delay(Math.min(wait-200,db.turns==='all'?6600:4200),()=>bubble.remove())
    })
  }
  function ask(key,el,voice=key,measure=false,auto=false){
-   const prefs=support(db,key)
    info(db,key).seen++
-   const r=ref={key,el,voice,measure,help:false,readyAt:Infinity,wrong:0}
+   const r=ref={key,el,voice,measure,help:false,readyAt:Infinity,wrong:0,free:auto}
    model(r)
-   const time=auto||!db.sound?0:prefs.wait
-   if(!time)reveal()
-   else delay(time,()=>{if(r===ref&&!hold){reveal();if(!sound.talking()&&!canInvite())speak(voice)}})
    checkpoint()
  }
  function retry(){
   if(!ref||hold)return
   sound.unlock()
   if(k==='echo'){performEcho();return}
-  if(!db.sound)reveal()
-  model(ref)
+  ref.help=true;model(ref)
  }
  $('.prompt').onclick=retry
  stage.addEventListener('soundchange',()=>{if(ref)ref.help=true;retry()})
+ function blocked(){
+   if(ref&&!hold){ref.help=true;reveal()}
+ }
+ document.addEventListener('voiceblocked',blocked)
  function done(ms=1050){
    hold=true
    step++;steps()
@@ -135,7 +153,7 @@ export function play(env){
    }
    delay(ms,proceed)
  }
- function setPose(el,name){if(el?.querySelector('img'))el.querySelector('img').src='art/'+name+'.webp'}
+ function setPose(el,name){if(el?.querySelector('img'))el.querySelector('img').src=url(name)}
  function celebrate(el,water=false){if(el){sparkle(...at(el),10,water);hop(el,8,365)}sound.fx(water?'wave':'pop',step)}
  function burstBubble(el){
    const b=el.querySelector('.bubble')
@@ -176,7 +194,7 @@ export function play(env){
    if(step===3){
     $('.bucket').outerHTML=obj('shell',82,42,21,'bucket',img('bucket'))
    }
-   ask('shell',$('.object'),'shell',false,step===0||step===3)
+   ask('shell',$('.object'),'shell',false,true)
  }
  function dig(el){
   if(step===3){
@@ -251,7 +269,7 @@ export function play(env){
    }
   }).join('')
   floor.innerHTML=scene
-  ask(key,$('[data-key="'+key+'"]'),voice,measure,items.length===1||k==='sleep')
+  ask(key,$('[data-key="'+key+'"]'),voice,measure,items.length===1)
  }
  function completeSet(el){
   const v=el.dataset.key
@@ -320,8 +338,7 @@ export function play(env){
  }
  let pattern=[],index=0,performing=false
  function drawEcho(){
-  const length=(db.mode==='gentle'?1:db.mode==='bold'?3:2)+Number(step===2)
-  const count=db.mode==='gentle'?2:3,keys=words.slice(0,count)
+  const [count,length]=echoSize(db,words,step),keys=shuffled(words).slice(0,count)
   pattern=Array.from({length},()=>shuffled(keys)[0])
   if(pattern.length>1&&pattern.every(v=>v===pattern[0]))pattern[1]=keys.find(v=>v!==pattern[0])
   floor.innerHTML=pic(w===1?'fox-hi':'lantern',50,34,23,'guest')+'<div class="echoSeq">'+pattern.map(v=>'<i>'+img(v)+'</i>').join('')+'</div>'+keys.map((v,i)=>obj(v,points(count)[i],71,26,'tone grounded')).join('')
@@ -330,14 +347,14 @@ export function play(env){
  }
  function performEcho(){
   if(performing||hold)return
-  clear();hold=performing=true;index=0
+  echoToken++;clear();hold=performing=true;index=0
   all('.hand').forEach(h=>h.remove());all('.tone').forEach(x=>x.classList.remove('hint'))
   all('.echoSeq i').forEach(x=>x.className='')
   const tones=all('.tone')
   function sing(i){
     if(sound.talking()){delay(100,()=>sing(i));return}
     if(i===pattern.length){
-      hold=performing=false;speak('lets-play');echoWait()
+      hold=performing=false;echoWait('lets-play')
       return
     }
     const el=tones.find(e=>e.dataset.key===pattern[i])
@@ -347,19 +364,28 @@ export function play(env){
   }
   delay(350,()=>sing(0))
  }
- function echoWait(){
-  const i=index
-  const el=$('[data-key="'+pattern[i]+'"]');ref.el=el
-  delay(db.mode==='gentle'||!db.sound?10:db.mode==='bold'?7800:i===0?3650:2750,()=>{if(!hold&&index===i&&k==='echo'){reveal();speak(pattern[i])}})
+ let echoToken=0
+ function echoWait(line){
+  const token=++echoToken,i=index
+  ref.el=$('[data-key="'+pattern[i]+'"]')
+  const valid=()=>token===echoToken&&index===i&&!hold&&!dead&&!document.hidden
+  const prefs=support(db,pattern[i])
+  if(!db.sound){speak(pattern[i]);reveal();return}
+  speak(line,false,()=>{
+   if(!valid())return
+   delay(prefs.wait,()=>{
+    if(valid())speak(pattern[i],false,()=>delay(prefs.repeat,()=>{if(valid())reveal()}))
+   })
+  })
  }
  function echoTap(el){
   const v=el.dataset.key
-  hop(el);speak(v);sound.fx('tap',words.indexOf(v));sparkle(...at(el),6)
-  if(v!==pattern[index]){reveal();return}
+  hop(el);sound.fx('tap',words.indexOf(v));sparkle(...at(el),6)
+  if(v!==pattern[index]){echoWait(v);return}
   all('.echoSeq i')[index].className='show'
   el.classList.remove('hint');el.querySelector('.hand')?.remove()
-  if(++index===pattern.length){hop($('.guest'));done(1540)}
-  else echoWait()
+  if(++index===pattern.length){speak(v);hop($('.guest'));done(1540)}
+  else echoWait(v)
  }
  function draw(){
   clear();dropTurn();steps();hold=false;ref=null;drag=null
@@ -382,8 +408,9 @@ export function play(env){
     hop(el,12);sparkle(...at(el),4)
     if(k==='hide'){el.classList.add('found');delay(1100,()=>el.classList.remove('found'))}
     info(db,v).seen++;save()
-    speak(v,false,()=>{if(!hold&&ref===r){reveal();model(r)}})
-    if(!db.sound||r.wrong>1)reveal()
+    const token=turnSerial
+    speak(v,false,()=>{if(!hold&&ref===r&&token===turnSerial)model(r)})
+    if(!db.sound)reveal()
     return
    }
    if(l.review)info(db,v).reviewed=today()
@@ -425,8 +452,8 @@ export function play(env){
    if(hold||dead||!ref||e.target.closest('button'))return
    const el=all('.object').find(el=>{const r=el.getBoundingClientRect();return e.clientX>r.left-13&&e.clientX<r.right+13&&e.clientY>r.top-13&&e.clientY<r.bottom+13})
    if(el){tap(el);return}
-   if(e.target.closest('.guest')){hop($('.guest'));sound.fx('spring');reveal()}
-   else{sparkle(e.clientX,e.clientY,5,w===1);sound.fx('tap');if(k!=='echo')reveal()}
+   if(e.target.closest('.guest')){hop($('.guest'));sound.fx('spring')}
+   else{sparkle(e.clientX,e.clientY,5,w===1);sound.fx('tap')}
  }
  function visible(){
   if(document.hidden){dropTurn();if(ref)ref.help=true}
@@ -434,5 +461,5 @@ export function play(env){
  }
  document.addEventListener('visibilitychange',visible)
  draw()
- return ()=>{clear();dead=true;document.removeEventListener('visibilitychange',visible)}
+ return ()=>{clear();dead=true;document.removeEventListener('visibilitychange',visible);document.removeEventListener('voiceblocked',blocked)}
 }
