@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#53cbf5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="皮皮英语岛">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Pip’s Island · 皮皮英语岛</title>
+<meta name="description" content="跟小狐狸皮皮一起去岛上玩。摘苹果、找朋友、跟小鱼游泳，在亲子游戏里听懂英语。">
+<link rel="icon" href="art/fox-hi.webp">
+<link rel="modulepreload" href="bundle/12f0d763480b48.js">
+<link rel="preload" href="bundle/9329139e1e31c3.bin" as="fetch" crossorigin>
+<link rel="preload" href="fonts/fredoka.woff2" as="font" crossorigin>
+<style>
+#boarding{position:fixed;inset:0;display:grid;place-content:center;text-align:center;justify-items:center;gap:1rem;background:radial-gradient(ellipse at 50% 80%,#aaffee,transparent 70%),linear-gradient(#6ed5ff,#3fd2eb);font:700 clamp(16px,4vmin,24px) system-ui;color:#095878}
+#boarding img{height:clamp(94px,31vmin,220px);filter:drop-shadow(0 8px 5px #10899d40)}
+#boarding div{width:min(66vw,320px);padding:4px;background:#fffff9;border-radius:24px;box-shadow:0 4px #288ab831}
+#boarding i{display:block;height:14px;border-radius:20px;background:linear-gradient(#ffdf57,#ffa81d);transition:width .18s}
+#boarding button{padding:12px 30px;border-radius:30px;background:white;color:inherit;font:inherit;border:0}
+#boarding button[hidden]{display:none}
+</style>
+<link id="theme" rel="stylesheet" href="bundle/b27709e6dcffb5.css">
+</head>
+<body>
+<main id="app" aria-label="皮皮英语岛"><section id="boarding">
+<img src="art/fox-hi.webp" alt="皮皮">
+<strong role="status">正在准备小岛…</strong><div><i style="width:0"></i></div>
+<button hidden onclick="location.reload()">重新加载</button>
+<noscript>请在 Safari 或 Chrome 中打开游戏并允许 JavaScript。</noscript>
+</section></main>
+<dialog id="panel"></dialog>
+<div id="toast" role="status"></div>
+<script type="module">
+const boot=document.querySelector('#boarding'), label=boot.querySelector('strong'), retry=boot.querySelector('button')
+let progress=0
+function advance(n){
+ progress+=n
+ boot.querySelector('i').style.width=Math.min(progress,100)+'%'
+ label.textContent=(progress<90?'正在准备小岛 ':'正在布置小岛 ')+Math.min(100,Math.floor(progress))+'%'
+}
+async function loadArt(){
+ const r=await fetch('bundle/9329139e1e31c3.bin')
+ if(!r.ok)throw Error('art')
+ const size=2074888,buf=new Uint8Array(size)
+ let count=0
+ if(r.body?.getReader){
+  const reader=r.body.getReader()
+  while(true){
+   const {done,value}=await reader.read()
+   if(done)break
+   buf.set(value,count);count+=value.length;advance(68*value.length/size)
+  }
+ }else{
+  const data=await r.arrayBuffer()
+  buf.set(new Uint8Array(data));count=data.byteLength;advance(68)
+ }
+ if(count!==size)throw Error('incomplete')
+ const list=[["apple",21992],["balloon",29194],["banana",15420],["basket",38022],["beach",74218],["bear-jump",44012],["bear-sleep",40600],["bear",48518],["blue-ball",17258],["blue-fish",22718],["blue-flower",25312],["boat",34536],["branch",33938],["bucket",27306],["bush",36844],["can",32388],["carrot",19208],["fox-eat",43398],["fox-hi",44078],["fox-jump",43096],["fox-oh",39688],["fox-sleep",37362],["fox",48002],["garden",109522],["gold",23176],["isle0",65046],["isle1",59244],["isle2",66912],["isle3",62724],["journal",35450],["lantern",36926],["lock",26976],["logo",48242],["moon",16394],["night",87624],["orchard",99182],["pearl",29320],["rabbit-jump",46328],["rabbit-sleep",32916],["rabbit",48560],["red-ball",16188],["red-fish",20212],["red-flower",24508],["reef",69694],["sea",79164],["shell",23112],["sprout",33210],["star",17046],["strawberry",22610],["yellow-ball",13170],["yellow-fish",20190],["yellow-flower",24134]], images=new Map(), total=list.length
+ let offset=0
+ async function decode(){
+  while(list.length){
+   const [name,len]=list.shift(),i=new Image()
+   i.src=URL.createObjectURL(new Blob([buf.subarray(offset,offset+len)],{type:'image/webp'}))+'#'+name+'.webp'
+   offset+=len
+   await i.decode()
+   images.set(name,i);advance(10/total)
+  }
+ }
+ await Promise.all([decode(),decode(),decode()])
+ return images
+}
+const slow=setTimeout(()=>{retry.hidden=false},18000)
+try{
+ const [game,images]=await Promise.all([import('./bundle/12f0d763480b48.js').then(g=>{advance(22);return g}),loadArt()])
+ if(!document.getElementById('theme').sheet)throw Error('style')
+ game.launch(images)
+}catch(e){
+ console.error(e)
+ label.textContent='小岛没加载完，请检查网络再试'
+ retry.hidden=false
+}finally{clearTimeout(slow)}
+</script>
+</body>
+</html>

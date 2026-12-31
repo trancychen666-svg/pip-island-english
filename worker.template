@@ -23,13 +23,13 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  await self.skipWaiting()
 })()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
- for(const k of await caches.keys())if((k.startsWith(prefix)||(root.pathname==='/'&&/^pip-[a-f0-9]{14}$/.test(k)))&&k!==cacheName)await caches.delete(k)
  await self.clients.claim()
+ for(const k of await caches.keys())if((k.startsWith(prefix)||(root.pathname==='/'&&/^pip-[a-f0-9]{14}$/.test(k)))&&k!==cacheName)await caches.delete(k)
 })()))
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(u.origin!==location.origin||e.request.method!=='GET')return
- const path=u.pathname===root.pathname+'index.html'?root.pathname:u.pathname
+ const path=['index.html','play.html'].some(page=>u.pathname===root.pathname+page)?root.pathname:u.pathname
  if(!allowed.has(path))return
  e.respondWith(caches.open(cacheName).then(c=>c.match(path)).then(hit=>hit||fetch(e.request)))
 })

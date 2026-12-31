@@ -1,6 +1,6 @@
 const root=new URL(self.registration.scope)
 const prefix='pip-'+encodeURIComponent(root.pathname)+':'
-const cacheName=prefix+'a47cf075818b07'
+const cacheName=prefix+'e5b84a7f84c756'
 const files=["/","bundle/12f0d763480b48.js","bundle/9329139e1e31c3.bin","bundle/b27709e6dcffb5.css","fonts/fredoka.woff2","audio/island.mp3","credits.html","manifest.webmanifest","art/fox-hi.webp","apple-touch-icon.png","icon192.png","fonts/OFL.txt"].map(file=>root.pathname+(file==='/'?'':file))
 const allowed=new Set(files)
 self.addEventListener('install',e=>e.waitUntil((async()=>{
@@ -23,13 +23,13 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  await self.skipWaiting()
 })()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
- for(const k of await caches.keys())if((k.startsWith(prefix)||(root.pathname==='/'&&/^pip-[a-f0-9]{14}$/.test(k)))&&k!==cacheName)await caches.delete(k)
  await self.clients.claim()
+ for(const k of await caches.keys())if((k.startsWith(prefix)||(root.pathname==='/'&&/^pip-[a-f0-9]{14}$/.test(k)))&&k!==cacheName)await caches.delete(k)
 })()))
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(u.origin!==location.origin||e.request.method!=='GET')return
- const path=u.pathname===root.pathname+'index.html'?root.pathname:u.pathname
+ const path=['index.html','play.html'].some(page=>u.pathname===root.pathname+page)?root.pathname:u.pathname
  if(!allowed.has(path))return
  e.respondWith(caches.open(cacheName).then(c=>c.match(path)).then(hit=>hit||fetch(e.request)))
 })

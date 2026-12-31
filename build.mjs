@@ -25,6 +25,8 @@ const app=output('js',(await build({entryPoints:['game.js'],bundle:true,minify:t
 const css=output('css',(await transform(['island','files','stage','flight'].map(f=>read(f+'.css','utf8')).join('\n').replace('url(fonts/', 'url(../fonts/'),{loader:'css',minify:true})).code)
 const html=read('shell.html','utf8').replaceAll('__APP__',app).replaceAll('__ART__',images).replaceAll('__CSS__',css).replace('__LIST__',JSON.stringify(list)).replace('__SIZE__',pack.length)
 write('index.html',html)
+// The previous cache-first worker never intercepted this path. Both URLs share saves.
+write('play.html',html)
 const files=['/',app,images,css,'fonts/fredoka.woff2','audio/island.mp3','credits.html','manifest.webmanifest','art/fox-hi.webp','apple-touch-icon.png','icon192.png','fonts/OFL.txt']
 const template=read('worker.template','utf8')
 const version=hash(template+files.map(f=>hash(read(f==='/'?'index.html':f))).join())
