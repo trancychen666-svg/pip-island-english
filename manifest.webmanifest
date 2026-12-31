@@ -1,0 +1,6 @@
+{
+ "id":"./","name":"皮皮英语岛 · Pip’s Island","short_name":"皮皮英语岛",
+ "lang":"zh-CN","start_url":"./","scope":"./","display":"standalone",
+ "background_color":"#53cbf5","theme_color":"#53cbf5",
+ "icons":[{"src":"icon192.png","sizes":"192x192","type":"image/png"},{"src":"icon512.png","sizes":"512x512","type":"image/png"},{"src":"mask512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]
+}
