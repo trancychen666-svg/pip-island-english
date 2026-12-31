@@ -13,7 +13,7 @@
 <title>Pip’s Island · 皮皮英语岛</title>
 <meta name="description" content="跟小狐狸皮皮一起去岛上玩。摘苹果、找朋友、跟小鱼游泳，在亲子游戏里听懂英语。">
 <link rel="icon" href="art/fox-hi.webp">
-<link rel="modulepreload" href="bundle/12f0d763480b48.js">
+<link rel="modulepreload" href="bundle/5c37206e163b43.js">
 <link rel="preload" href="bundle/9329139e1e31c3.bin" as="fetch" crossorigin>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" crossorigin>
 <style>
@@ -76,7 +76,7 @@ async function loadArt(){
 }
 const slow=setTimeout(()=>{retry.hidden=false},18000)
 try{
- const [game,images]=await Promise.all([import('./bundle/12f0d763480b48.js').then(g=>{advance(22);return g}),loadArt()])
+ const [game,images]=await Promise.all([import('./bundle/5c37206e163b43.js').then(g=>{advance(22);return g}),loadArt()])
  if(!document.getElementById('theme').sheet)throw Error('style')
  game.launch(images)
 }catch(e){
