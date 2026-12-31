@@ -14,69 +14,56 @@
 <meta name="description" content="跟小狐狸皮皮一起去岛上玩。摘苹果、找朋友、跟小鱼游泳，在亲子游戏里听懂英语。">
 <link rel="icon" href="__FOX__">
 <link rel="modulepreload" href="__APP__">
-<link rel="preload" href="__ART__" as="fetch" crossorigin>
-
+<link rel="preload" href="__CSS__" as="style">
+__PRELOAD__
 <style>
-#boarding{position:fixed;inset:0;display:grid;place-content:center;text-align:center;justify-items:center;gap:1rem;background:radial-gradient(ellipse at 50% 80%,#aaffee,transparent 70%),linear-gradient(#6ed5ff,#3fd2eb);font:700 clamp(16px,4vmin,24px) system-ui;color:#095878}
-#boarding img{height:clamp(94px,31vmin,220px);filter:drop-shadow(0 8px 5px #10899d40)}
-#boarding div{width:min(66vw,320px);padding:4px;background:#fffff9;border-radius:24px;box-shadow:0 4px #288ab831}
+body{margin:0}
+#boarding{position:fixed;inset:0;isolation:isolate;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(10px,2vh,18px);text-align:center;background:linear-gradient(#57c6fc 0%,#b5f6fb 52%,#5adfdf 52%,#23c7ce 80%,#4edbd3);color:#07516b;font:800 clamp(18px,4.5vmin,25px)/1.35 system-ui,sans-serif;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#boarding *{box-sizing:border-box}
+#boarding::before,#boarding::after{content:"";position:absolute;z-index:-2;pointer-events:none}
+#boarding::before{top:0;left:0;right:0;height:52%;background:radial-gradient(ellipse at 0 100%,#fff8 0 27%,transparent 27.3%),radial-gradient(ellipse at 22% 112%,#fff8 0 19%,transparent 19.4%),radial-gradient(ellipse at 100% 100%,#fff9 0 23%,transparent 23.4%),radial-gradient(ellipse at 80% 107%,#fff9 0 13%,transparent 13.4%),radial-gradient(circle at 78% 32%,#ffed90 0 5vmin,#fff4 5.1vmin 7vmin,transparent 7.2vmin)}
+#boarding::after{top:52%;bottom:0;left:0;right:0;background:radial-gradient(ellipse 33px 4px at 13% 18%,#fff8 98%,transparent),radial-gradient(ellipse 17px 3px at 85% 12%,#fff9 98%,transparent),radial-gradient(ellipse 24px 3px at 74% 81%,#fffa 98%,transparent),radial-gradient(ellipse 15px 3px at 17% 75%,#fff7 98%,transparent)}
+#boarding button{display:block;cursor:pointer;touch-action:manipulation;border:none;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+#boarding #greet{position:relative;flex:none;background:none;height:clamp(125px,36vmin,240px);aspect-ratio:1.3;padding:0;margin-bottom:1.2rem}
+#greet::before{content:"";position:absolute;inset:78% -4% -5%;border-radius:50%;background:#ffebac;box-shadow:0 6px #f8bd5e,0 11px 0 4px #ffffff91,0 14px 0 6px #118daa40}
+#boarding img{display:block;position:relative;height:100%;width:100%;object-fit:contain;filter:drop-shadow(0 6px 3px #984a1726);animation:floatPip 2.6s ease-in-out infinite;transform-origin:50% 95%}
+#greet span{position:absolute;left:79%;top:2%;background:#fffef7;box-shadow:0 3px #108bb433;border-radius:28px 28px 28px 6px;padding:7px 13px;color:#087386;transform:rotate(7deg);font:900 clamp(16px,4vmin,23px)/1.3 system-ui}
+#boarding #greet.hello img{animation:hopPip .58s ease-out}
+@keyframes floatPip{50%{transform:rotate(2deg) scale(1.015)}}
+@keyframes hopPip{40%{transform:translateY(-15%) rotate(-9deg)}75%{transform:rotate(4deg)}}
+#boarding .meter{width:min(71vw,320px);padding:4px;background:#fffffa;border-radius:24px;box-shadow:0 4px #10789942}
 #boarding i{display:block;height:14px;border-radius:20px;background:linear-gradient(#ffdf57,#ffa81d);transition:width .18s}
-#boarding button{padding:12px 30px;border-radius:30px;background:white;color:inherit;font:inherit;border:0}
-#boarding small{display:block;width:min(86vw,380px);font:600 14px/1.6 system-ui;color:#085473}
-#boarding small:empty{display:none}
-#boarding button[hidden]{display:none}
+#boarding small{display:block;width:min(88vw,390px);font:650 15px/1.55 system-ui;color:#06465b;text-wrap:pretty}
+#boarding #rescue{background:#fffdf4;border-radius:30px;font-size:17px;padding:12px 26px;box-shadow:0 4px #0b879999,inset 0 -3px #f6e6bf}
+#boarding #rescue[hidden]{display:none}
+@media(max-height:500px){#boarding{gap:8px;font-size:17px}#boarding #greet{height:clamp(76px,31vh,135px);margin-bottom:14px}#greet span{padding:5px 10px}#boarding small{width:min(84vw,620px);font-size:14px}}
+@media(prefers-reduced-motion:reduce){#boarding img,#boarding #greet.hello img{animation:none}#boarding i{transition:none}}
 </style>
-<link id="theme" rel="stylesheet" href="__CSS__">
 </head>
 <body>
 <main id="app" aria-label="皮皮英语岛"><section id="boarding">
-<img src="__FOX__" alt="皮皮">
-<strong role="status">皮皮来接你啦…</strong><div><i style="width:0"></i></div>
-<button hidden onclick="location.reload()">重新加载</button>
-<small id="wxLoading"></small>
+<button id="greet" aria-label="点皮皮听 Hello"><img src="__FOX__" alt="皮皮"><span>Hello!</span></button>
+<strong role="status">准备登岛…</strong>
+<div class="meter" role="progressbar" aria-label="登岛进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="width:0"></i></div>
+<small>正在连接小岛，稍后会自动进入</small>
+<button id="rescue" hidden>重试未完成的部分</button>
 <noscript>请在 Safari 或 Chrome 中打开游戏并允许 JavaScript。</noscript>
 </section></main>
 <dialog id="panel"></dialog>
 <div id="toast" role="status"></div>
 <script>
-if(/MicroMessenger/i.test(navigator.userAgent)){
- document.querySelector('#wxLoading').textContent='微信里可以直接玩。想添加到主屏幕或加载遇到问题，可点右上角「···」，选择在浏览器打开。'
-}
+window.boardingFallback=setTimeout(function(){
+ var el=document.getElementById('boarding')
+ if(!el)return
+ el.querySelector('small').textContent='页面还没加载完整。请检查网络，或用手机自带浏览器重新打开。'
+ var b=el.querySelector('#rescue')
+ b.textContent='重新打开'
+ b.onclick=function(){location.reload()}
+ b.hidden=false
+},9000)
 </script>
-<script type="module">
-const boot=document.querySelector('#boarding'), label=boot.querySelector('strong'), retry=boot.querySelector('button')
-const packs=__PACKS__
-const slow=setTimeout(()=>{retry.hidden=false},12000)
-let total=packs.welcome.bytes, read=0,js=false,failed=false
-function advance(){
- if(failed)return
- const n=Math.floor(read/total*85)+(js?13:0)
- boot.querySelector('i').style.width=n+'%'
- label.textContent=n===98?'皮皮来接你啦…':'准备登岛 '+n+'%'
-}
-async function starter(){
- const r=await fetch(packs.welcome.file)
- if(!r.ok)throw Error('start')
- if(!r.body?.getReader)return r.arrayBuffer()
- const reader=r.body.getReader(),buf=new Uint8Array(total)
- while(true){
-  const {done,value}=await reader.read()
-  if(done)break
-  buf.set(value,read);read+=value.byteLength;advance()
- }
- if(read!==total)throw Error('incomplete')
- return buf.buffer
-}
-try{
- const [game,bytes]=await Promise.all([import('./__APP__').then(g=>{js=true;advance();return g}),starter()])
- if(!document.getElementById('theme').sheet)throw Error('style')
- await game.launch(packs,bytes)
-}catch(e){
- failed=true
- console.error(e)
- label.textContent='小岛没加载完，请检查网络再试'
- retry.hidden=false
-}finally{clearTimeout(slow)}
+<script>
+__LOADER__
 </script>
 </body>
 </html>

@@ -20,15 +20,22 @@ for(const name of names){
  const resize=(side,quality)=>sharp(data).resize(side,side,{fit:'inside',withoutEnlargement:true}).webp({quality,alphaQuality:80,effort:3}).toBuffer()
  const portrait=['fox-hi','bear','rabbit','fox'].includes(name)
  const bg=['sea','garden','night','orchard','beach','reef','branch'].includes(name)
- const side=name==='logo'?395:name==='sea'?420:bg?235:portrait?158:name.startsWith('isle')?132:76
- mini[name]=await resize(side,name==='logo'?73:portrait?62:46)
+ const side=name==='logo'?350:name==='sea'?360:bg?196:portrait?140:name.startsWith('isle')?114:60
+ mini[name]=await resize(side,name==='logo'?70:portrait?60:42)
  const compressed=await resize(bg?1220:name==='logo'?840:560,bg?78:82)
  high[name]=compressed.length<data.length?compressed:data
 }
 const manifest={}
 function pack(key,entries){
  const b=Buffer.concat(entries.map(e=>e[1]))
- manifest[key]={file:output('bin',b),bytes:b.length,entries:entries.map(([n,d])=>[n,d.length])}
+ const item=manifest[key]={bytes:b.length,entries:entries.map(([n,d])=>[n,d.length])}
+ if(key==='welcome'){
+  item.parts=[]
+  for(let i=0;i<b.length;i+=60000){
+   const chunk=b.subarray(i,i+60000)
+   item.parts.push([output('bin',chunk),chunk.length])
+  }
+ }else item.file=output('bin',b)
  console.log(key,b.length)
 }
 for(const [key,ids] of Object.entries(speechGroups)){
@@ -37,10 +44,14 @@ for(const [key,ids] of Object.entries(speechGroups)){
  pack(key,entries)
 }
 for(const [key,ids] of Object.entries(pictures))pack(key,ids.map(id=>[id,high[id]]))
-const app=output('js',(await build({entryPoints:['game.js'],bundle:true,minify:true,format:'esm',target:'safari15',write:false})).outputFiles[0].contents)
+// Late retries may finish in either order. Only instantiate the winning module.
+const code=(await build({entryPoints:['game.js'],bundle:true,minify:true,format:'iife',globalName:'island',target:'safari15',write:false})).outputFiles[0].text
+const app=output('js','export function create(){'+code+';return island}')
 const css=output('css',(await transform(['island','files','stage','flight','family'].map(f=>read(f+'.css','utf8')).join('\n').replace('url(fonts/', 'url(../fonts/'),{loader:'css',minify:true})).code)
-const html=read('shell.html','utf8').replaceAll('__APP__',app).replaceAll('__ART__',manifest.welcome.file).replaceAll('__CSS__',css).replace('__PACKS__',JSON.stringify(manifest)).replaceAll('__FOX__','data:image/webp;base64,'+mini['fox-hi'].toString('base64'))
-write('index.html',html);write('play.html',html);write('start.html',html)
+const loader=read('boarding.js','utf8').replace('__JS_SIZE__',read(app).length).replace('__CSS_SIZE__',read(css).length).replace('__HELLO__','data:audio/mpeg;base64,'+clips.hello)
+const preload=manifest.welcome.parts.map(([f])=>'<link rel="preload" href="'+f+'" as="fetch" crossorigin>').join('\n')
+const html=read('shell.html','utf8').replace('__PRELOAD__',preload).replace('__LOADER__',()=>'(function(){\n'+loader+'\n})()').replaceAll('__APP__',app).replaceAll('__CSS__',css).replace('__PACKS__',()=>JSON.stringify(manifest)).replaceAll('__FOX__','data:image/webp;base64,'+mini['fox-hi'].toString('base64'))
+for(const name of ['index','play','start','go'])write(name+'.html',html)
 files.push('fonts/fredoka.woff2','audio/island.mp3','credits.html','manifest.webmanifest','apple-touch-icon.png','icon192.png','fonts/OFL.txt')
 const template=read('worker.template','utf8')
 const version=hash(template+files.map(f=>hash(read(f==='/'?'index.html':f))).join())

@@ -10,14 +10,23 @@ test('all speech and all packed art are local',()=>{
  const html=read('index.html','utf8')
  const files=[...new Set(html.match(/bundle\/[a-f0-9]{14}\.(js|css|bin)/g))]
  const packs=JSON.parse(html.match(/const packs=(\{.*\})/)[1])
- assert.equal(files.length,Object.keys(packs).length+2)
+ assert.equal(files.length,Object.keys(packs).length+1+packs.welcome.parts.length)
  const worker=read('sw.js','utf8')
  for(const f of files){assert(existsSync(f));assert(worker.includes(f))}
  assert.equal(packs.welcome.entries.filter(([n])=>!n.startsWith('@')).length,52)
- assert(packs.welcome.bytes<260000)
+ assert(packs.welcome.bytes<180000)
+ assert(packs.welcome.parts.every(([f,n])=>n<=60000&&read(f).length===n))
  const voices=[]
- for(const {file,bytes,entries} of Object.values(packs)){
-  assert.equal(read(file).length,bytes)
+ for(const {file,parts,bytes,entries} of Object.values(packs)){
+  const data=file?read(file):Buffer.concat(parts.map(([f])=>read(f)))
+  assert.equal(data.length,bytes)
+  let pos=0
+  for(const [id,len] of entries){
+   const piece=data.subarray(pos,pos+len)
+   if(id.startsWith('@'))assert.equal(piece.toString('base64'),clips[id.slice(1)])
+   else assert.equal(piece.subarray(8,12).toString(),'WEBP')
+   pos+=len
+  }
   assert.equal(entries.reduce((sum,[,size])=>sum+size,0),bytes)
   for(const [name] of entries)if(name.startsWith('@'))voices.push(name.slice(1))
  }
@@ -77,4 +86,21 @@ test('progress stays in the code and resumes the unfinished level',()=>{
  for(const mutation of [{last:82},{stats:{evil:{}}},{scene:[{id:'<img>',x:30,y:10}]},{checkpoint:{...original.checkpoint,spots:[2,2]}}]){
   assert.throws(()=>parseCode('PIP1-'+btoa(JSON.stringify({...original,...mutation}))))
  }
+})
+test('all entry points can show help before the game or its styles arrive',()=>{
+ const html=read('index.html','utf8')
+ const sw=read('sw.js','utf8')
+ for(const name of ['go.html','play.html','start.html']){
+  assert.equal(read(name,'utf8'),html)
+  assert(sw.includes(name))
+ }
+ assert(!html.includes('rel="stylesheet"'))
+ assert(html.includes('window.boardingFallback'))
+ assert(!html.includes('__LOADER__'))
+ assert(html.includes('data:audio/mpeg;base64,'+clips.hello))
+ const files=new Set(html.match(/bundle\/[a-f0-9]{14}\.(js|css|bin)/g))
+ const parts=JSON.parse(html.match(/const packs=(\{.*\})/)[1]).welcome.parts
+ const initial=[...files].filter(path=>!path.endsWith('.bin')||parts.some(([f])=>f===path))
+ const bytes=initial.reduce((n,f)=>n+read(f).length,Buffer.byteLength(html))
+ assert(bytes<350000)
 })

@@ -26,7 +26,7 @@ export async function prepare(){
   // and code in the same cache before advertising offline play.
   const base=new URL('./',location.href)
   const prefix='pip-'+encodeURIComponent(base.pathname)+':'
-  const resources=['link[rel=modulepreload]','link[as=fetch]','#theme'].map(s=>document.querySelector(s).href)
+  const resources=[...document.querySelectorAll('link[rel=modulepreload],link[as=fetch],link[as=style]')].map(el=>el.href)
   const complete=async()=>{
    if(reg.active?.state!=='activated')return false
    const names=(await caches.keys()).filter(k=>k.startsWith(prefix))
