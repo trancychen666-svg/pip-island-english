@@ -13,10 +13,13 @@ function update(){
 }
 function set(s){status=s;update()}
 function ready(){working=false;set('已准备好，可离线玩')}
+export function preparing(percent){
+ if(!working&&!status.includes('已准备好'))set('可开玩 · 离线包 '+percent+'%')
+}
 export async function prepare(){
  if(working)return
  if(!('serviceWorker' in navigator)){set('此浏览器仅支持在线玩');return}
- working=true
+ working=true;set('可开玩 · 正在保存离线资源')
  try{
   const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
   // An activated worker can belong to an older release. Wait for this page’s pack
@@ -58,7 +61,7 @@ export function guide(modal,img){
    '<textarea hidden readonly aria-label="游戏网址"></textarea><button class="soft" data-copy>复制游戏链接</button><div role="status"></div>'+
    '<p class="localNote">微信进度可能不会带过去。已有存档可在选档页的「管理存档」里导出。</p>'+
    '<button class="textbtn" data-act="close">继续在微信玩</button>','compact copySheet wxGuide')
-  copyBox(document.querySelector('.wxGuide'),new URL('play.html',location.href).href,'链接已复制，请粘贴到'+target+'打开。')
+  copyBox(document.querySelector('.wxGuide'),new URL('start.html',location.href).href,'链接已复制，请粘贴到'+target+'打开。')
   return
  }
  const tip=apple?'Safari 和主屏幕应用分别保存离线资源和进度。第一次从主屏幕打开时请联网，等该入口显示「已准备好，可离线玩」。':'首次从桌面图标打开时请联网，等到显示「已准备好，可离线玩」。'

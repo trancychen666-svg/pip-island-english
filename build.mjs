@@ -1,37 +1,49 @@
-// npm install --no-save esbuild sharp && node build.mjs
 import {build,transform} from 'esbuild'
 import sharp from 'sharp'
-import {readFileSync as read, writeFileSync as write, readdirSync, mkdirSync, rmSync} from 'node:fs'
+import {readFileSync as read,writeFileSync as write,readdirSync,mkdirSync,rmSync} from 'node:fs'
 import {createHash} from 'node:crypto'
+import {clips} from './voices.js'
+import {pictures,speechGroups} from './packs.js'
 const hash=b=>createHash('sha256').update(b).digest('hex').slice(0,14)
-const dir='bundle'
+const dir='bundle',files=['/']
 mkdirSync(dir,{recursive:true})
-const output=(name,b)=>{
- const path=dir+'/'+hash(b)+'.'+name
- write(path,b)
+function output(ext,b){
+ const path=dir+'/'+hash(b)+'.'+ext
+ write(path,b);files.push(path)
  return path
 }
-// Keep the last shell's assets while the Pages CDN rolls out a new version.
 const previous=new Set(read('index.html','utf8').match(/bundle\/[a-f0-9]{14}\.(js|css|bin)/g))
-const list=[],chunks=[]
-for(const file of readdirSync('art').filter(n=>n.endsWith('.webp')).sort()){
- const data=read('art/'+file),size=await sharp(data).metadata()
- const side=size.hasAlpha?file==='logo.webp'?840:560:1220
- const compressed=await sharp(data).resize(side,side,{fit:'inside',withoutEnlargement:true}).webp({quality:size.hasAlpha?81:78,effort:5}).toBuffer()
- const b=compressed.length<data.length?compressed:data
- list.push([file.slice(0,-5),b.length]);chunks.push(b)
+const names=readdirSync('art').filter(n=>n.endsWith('.webp')).sort().map(n=>n.slice(0,-5))
+const high={},mini={}
+for(const name of names){
+ const data=read('art/'+name+'.webp')
+ const resize=(side,quality)=>sharp(data).resize(side,side,{fit:'inside',withoutEnlargement:true}).webp({quality,alphaQuality:80,effort:3}).toBuffer()
+ const portrait=['fox-hi','bear','rabbit','fox'].includes(name)
+ const bg=['sea','garden','night','orchard','beach','reef','branch'].includes(name)
+ const side=name==='logo'?395:name==='sea'?420:bg?235:portrait?158:name.startsWith('isle')?132:76
+ mini[name]=await resize(side,name==='logo'?73:portrait?62:46)
+ const compressed=await resize(bg?1220:name==='logo'?840:560,bg?78:82)
+ high[name]=compressed.length<data.length?compressed:data
 }
-const pack=Buffer.concat(chunks)
-const images=output('bin',pack)
+const manifest={}
+function pack(key,entries){
+ const b=Buffer.concat(entries.map(e=>e[1]))
+ manifest[key]={file:output('bin',b),bytes:b.length,entries:entries.map(([n,d])=>[n,d.length])}
+ console.log(key,b.length)
+}
+for(const [key,ids] of Object.entries(speechGroups)){
+ const entries=ids.map(id=>['@'+id,Buffer.from(clips[id],'base64')])
+ if(key==='welcome')entries.unshift(...Object.entries(mini))
+ pack(key,entries)
+}
+for(const [key,ids] of Object.entries(pictures))pack(key,ids.map(id=>[id,high[id]]))
 const app=output('js',(await build({entryPoints:['game.js'],bundle:true,minify:true,format:'esm',target:'safari15',write:false})).outputFiles[0].contents)
 const css=output('css',(await transform(['island','files','stage','flight','family'].map(f=>read(f+'.css','utf8')).join('\n').replace('url(fonts/', 'url(../fonts/'),{loader:'css',minify:true})).code)
-const html=read('shell.html','utf8').replaceAll('__APP__',app).replaceAll('__ART__',images).replaceAll('__CSS__',css).replace('__LIST__',JSON.stringify(list)).replace('__SIZE__',pack.length)
-write('index.html',html)
-// The previous cache-first worker never intercepted this path. Both URLs share saves.
-write('play.html',html)
-const files=['/',app,images,css,'fonts/fredoka.woff2','audio/island.mp3','credits.html','manifest.webmanifest','art/fox-hi.webp','apple-touch-icon.png','icon192.png','fonts/OFL.txt']
+const html=read('shell.html','utf8').replaceAll('__APP__',app).replaceAll('__ART__',manifest.welcome.file).replaceAll('__CSS__',css).replace('__PACKS__',JSON.stringify(manifest)).replaceAll('__FOX__','data:image/webp;base64,'+mini['fox-hi'].toString('base64'))
+write('index.html',html);write('play.html',html);write('start.html',html)
+files.push('fonts/fredoka.woff2','audio/island.mp3','credits.html','manifest.webmanifest','apple-touch-icon.png','icon192.png','fonts/OFL.txt')
 const template=read('worker.template','utf8')
 const version=hash(template+files.map(f=>hash(read(f==='/'?'index.html':f))).join())
 write('sw.js',template.replace('__FILES__',JSON.stringify(files)).replace('__VERSION__',version))
 for(const f of readdirSync(dir))if(!files.includes(dir+'/'+f)&&!previous.has(dir+'/'+f)&&/^[a-f0-9]{14}\.(js|css|bin)$/.test(f))rmSync(dir+'/'+f)
-console.log(version,images,pack.length,app,css)
+console.log(version,'startup bytes',html.length+read(app).length+read(css).length+manifest.welcome.bytes)

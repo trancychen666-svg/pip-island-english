@@ -9,12 +9,19 @@ test('all speech and all packed art are local',()=>{
  assert.deepEqual(Object.keys(lines).sort(),Object.keys(clips).sort())
  const html=read('index.html','utf8')
  const files=[...new Set(html.match(/bundle\/[a-f0-9]{14}\.(js|css|bin)/g))]
- assert.equal(files.length,3)
+ const packs=JSON.parse(html.match(/const packs=(\{.*\})/)[1])
+ assert.equal(files.length,Object.keys(packs).length+2)
  const worker=read('sw.js','utf8')
  for(const f of files){assert(existsSync(f));assert(worker.includes(f))}
- const entries=JSON.parse(html.match(/const list=(\[.*\]), images=/)[1])
- assert.equal(entries.length,52)
- assert.equal(entries.reduce((s,[,n])=>s+n,0),read(files.find(f=>f.endsWith('.bin'))).length)
+ assert.equal(packs.welcome.entries.filter(([n])=>!n.startsWith('@')).length,52)
+ assert(packs.welcome.bytes<260000)
+ const voices=[]
+ for(const {file,bytes,entries} of Object.values(packs)){
+  assert.equal(read(file).length,bytes)
+  assert.equal(entries.reduce((sum,[,size])=>sum+size,0),bytes)
+  for(const [name] of entries)if(name.startsWith('@'))voices.push(name.slice(1))
+ }
+ assert.deepEqual(voices.sort(),Object.keys(clips).sort())
  for(const {words} of lessons)for(const word of words)assert(clips[word])
 })
 test('no immediate visual help; width and echo respond to evidence per word',()=>{

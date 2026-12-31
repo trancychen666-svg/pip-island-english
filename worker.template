@@ -9,7 +9,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  async function load(){
   while(next<files.length){
    const path=files[next++]
-   const immutable=path.startsWith(root.pathname+'bundle/')
+   const immutable=path.startsWith(root.pathname+'bundle/')||path.endsWith('/audio/island.mp3')
    const response=await fetch(path,{cache:immutable?'force-cache':'no-cache'})
    if(!response.ok||response.redirected||(path!==root.pathname&&path!==root.pathname+'credits.html'&&response.headers.get('content-type')?.includes('text/html')))throw Error(path)
    if(path===root.pathname){
@@ -29,7 +29,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(u.origin!==location.origin||e.request.method!=='GET')return
- const path=['index.html','play.html'].some(page=>u.pathname===root.pathname+page)?root.pathname:u.pathname
+ const path=['index.html','play.html','start.html'].some(page=>u.pathname===root.pathname+page)?root.pathname:u.pathname
  if(!allowed.has(path))return
  e.respondWith(caches.open(cacheName).then(c=>c.match(path)).then(hit=>hit||fetch(e.request)))
 })

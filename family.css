@@ -70,3 +70,7 @@
  .levelChoices span{gap:1px}
  .levelChoices b{font-size:14px}.levelChoices small,.levelChoices em{font-size:12px}
 }
+.travel .gateFox{width:90px;height:82px;animation:boat 2.4s infinite}
+.travel h2{font-size:20px;padding-inline:0}
+.travel progress{accent-color:#068d87;width:80%;height:16px}
+.travel .textbtn{display:block;margin:7px auto 0}

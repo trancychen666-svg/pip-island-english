@@ -1,5 +1,7 @@
 // One unlocked Web Audio graph for touch devices. Music ducks beneath each spoken phrase.
-import {clips} from './voices.js'
+import {clips,voiceReady} from './assets.js'
+let musicAllowed=false
+export function allowMusic(){musicAllowed=true;sync()}
 let player,deadline
 function media(){
  if(!player){
@@ -51,8 +53,8 @@ export function unlock(){
   active=true;sync()
 }
 function get(id){
-  if(!ctx)return Promise.resolve(null)
-  if(!memo.has(id))memo.set(id,(clips[id]?Promise.resolve().then(()=>Uint8Array.from(atob(clips[id]),c=>c.charCodeAt(0)).buffer):fetch('audio/'+id+'.mp3').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()})).then(d=>ctx.decodeAudioData(d)).catch(()=>{memo.delete(id);return null}))
+  if(!ctx||id!=='island'&&!clips[id])return Promise.resolve(null)
+  if(!memo.has(id))memo.set(id,(clips[id]?Promise.resolve().then(()=>Uint8Array.from(atob(clips[id]),c=>c.charCodeAt(0)).buffer):fetch('audio/'+id+'.mp3',{priority:'low',cache:'force-cache'}).then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()})).then(d=>ctx.decodeAudioData(d)).catch(()=>{memo.delete(id);return null}))
   return memo.get(id)
 }
 export function warm(list){if(ctx)list.forEach(get)}
@@ -60,7 +62,7 @@ function duck(){if(bed)bed.gain.setTargetAtTime(active&&music&&enabled?(speaking
 function sync(){
   if(!ctx)return
   duck()
-  if(!active||!music||!enabled||track)return
+  if(!musicAllowed||!active||!music||!enabled||track)return
   track=true
   get('island').then(b=>{
     if(!b){track=null;return}
@@ -107,8 +109,10 @@ export function say(id,started=()=>{},finished=()=>{}){
      source.onended=()=>done();source.start();begin(buf.duration)
     }catch{done(true)}
   }
-  try{
-    if(!clips[id])return fallback()
+  function playClip(){
+   if(stale())return
+   try{
+    if(!clips[id])return done(true)
     const a=media()
     // No network, byte ranges or speech service on the user gesture path.
     a.src='data:audio/mpeg;base64,'+clips[id]
@@ -117,7 +121,10 @@ export function say(id,started=()=>{},finished=()=>{}){
     a.onerror=fallback
     deadline=setTimeout(fallback,1450)
     a.play()?.catch(fallback)
-  }catch{fallback()}
+   }catch{fallback()}
+  }
+  if(clips[id])playClip()
+  else voiceReady(id).then(playClip,()=>done(true))
 }
 export function fx(type='pop',n=0){
   if(!ctx||!enabled||document.hidden)return

@@ -12,10 +12,10 @@
 <meta name="robots" content="noindex">
 <title>Pip’s Island · 皮皮英语岛</title>
 <meta name="description" content="跟小狐狸皮皮一起去岛上玩。摘苹果、找朋友、跟小鱼游泳，在亲子游戏里听懂英语。">
-<link rel="icon" href="art/fox-hi.webp">
+<link rel="icon" href="__FOX__">
 <link rel="modulepreload" href="__APP__">
 <link rel="preload" href="__ART__" as="fetch" crossorigin>
-<link rel="preload" href="fonts/fredoka.woff2" as="font" crossorigin>
+
 <style>
 #boarding{position:fixed;inset:0;display:grid;place-content:center;text-align:center;justify-items:center;gap:1rem;background:radial-gradient(ellipse at 50% 80%,#aaffee,transparent 70%),linear-gradient(#6ed5ff,#3fd2eb);font:700 clamp(16px,4vmin,24px) system-ui;color:#095878}
 #boarding img{height:clamp(94px,31vmin,220px);filter:drop-shadow(0 8px 5px #10899d40)}
@@ -30,8 +30,8 @@
 </head>
 <body>
 <main id="app" aria-label="皮皮英语岛"><section id="boarding">
-<img src="art/fox-hi.webp" alt="皮皮">
-<strong role="status">正在准备小岛…</strong><div><i style="width:0"></i></div>
+<img src="__FOX__" alt="皮皮">
+<strong role="status">皮皮来接你啦…</strong><div><i style="width:0"></i></div>
 <button hidden onclick="location.reload()">重新加载</button>
 <small id="wxLoading"></small>
 <noscript>请在 Safari 或 Chrome 中打开游戏并允许 JavaScript。</noscript>
@@ -45,49 +45,34 @@ if(/MicroMessenger/i.test(navigator.userAgent)){
 </script>
 <script type="module">
 const boot=document.querySelector('#boarding'), label=boot.querySelector('strong'), retry=boot.querySelector('button')
-let progress=0
-function advance(n){
- progress+=n
- boot.querySelector('i').style.width=Math.min(progress,100)+'%'
- label.textContent=(progress<90?'正在准备小岛 ':'正在布置小岛 ')+Math.min(100,Math.floor(progress))+'%'
+const packs=__PACKS__
+const slow=setTimeout(()=>{retry.hidden=false},12000)
+let total=packs.welcome.bytes, read=0,js=false,failed=false
+function advance(){
+ if(failed)return
+ const n=Math.floor(read/total*85)+(js?13:0)
+ boot.querySelector('i').style.width=n+'%'
+ label.textContent=n===98?'皮皮来接你啦…':'准备登岛 '+n+'%'
 }
-async function loadArt(){
- const r=await fetch('__ART__')
- if(!r.ok)throw Error('art')
- const size=__SIZE__,buf=new Uint8Array(size)
- let count=0
- if(r.body?.getReader){
-  const reader=r.body.getReader()
-  while(true){
-   const {done,value}=await reader.read()
-   if(done)break
-   buf.set(value,count);count+=value.length;advance(68*value.length/size)
-  }
- }else{
-  const data=await r.arrayBuffer()
-  buf.set(new Uint8Array(data));count=data.byteLength;advance(68)
+async function starter(){
+ const r=await fetch(packs.welcome.file)
+ if(!r.ok)throw Error('start')
+ if(!r.body?.getReader)return r.arrayBuffer()
+ const reader=r.body.getReader(),buf=new Uint8Array(total)
+ while(true){
+  const {done,value}=await reader.read()
+  if(done)break
+  buf.set(value,read);read+=value.byteLength;advance()
  }
- if(count!==size)throw Error('incomplete')
- const list=__LIST__, images=new Map(), total=list.length
- let offset=0
- async function decode(){
-  while(list.length){
-   const [name,len]=list.shift(),i=new Image()
-   i.src=URL.createObjectURL(new Blob([buf.subarray(offset,offset+len)],{type:'image/webp'}))+'#'+name+'.webp'
-   offset+=len
-   await i.decode()
-   images.set(name,i);advance(10/total)
-  }
- }
- await Promise.all([decode(),decode(),decode()])
- return images
+ if(read!==total)throw Error('incomplete')
+ return buf.buffer
 }
-const slow=setTimeout(()=>{retry.hidden=false},18000)
 try{
- const [game,images]=await Promise.all([import('./__APP__').then(g=>{advance(22);return g}),loadArt()])
+ const [game,bytes]=await Promise.all([import('./__APP__').then(g=>{js=true;advance();return g}),starter()])
  if(!document.getElementById('theme').sheet)throw Error('style')
- game.launch(images)
+ await game.launch(packs,bytes)
 }catch(e){
+ failed=true
  console.error(e)
  label.textContent='小岛没加载完，请检查网络再试'
  retry.hidden=false

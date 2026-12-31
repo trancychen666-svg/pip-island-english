@@ -1,7 +1,9 @@
+import {prime,upNext,background,getGroup,loadedGroup,progress,neededFor} from './assets.js'
+import {groupsForLesson} from './packs.js'
 import {picker,transferIn,transferOut} from './family.js'
 import {flight,tripHome} from './flight.js'
 import {mount,url} from './art.js'
-import {prepare,installButton,guide,offline,wechat,device,standalone} from './install.js'
+import {prepare,preparing,installButton,guide,offline,wechat,device,standalone} from './install.js'
 import {together,worlds,lessons,defaults,phrase,sprite,info,level,crossing,pals} from './course.js'
 import * as sound from './sound.js'
 import {createSaves,keys,characters} from './saves.js'
@@ -71,7 +73,7 @@ function openSlot(i){
  if(!file){conflict();return}
  active=file;db=file.data
  spent=sessions[i].spent;restDue=sessions[i].restDue
- config();map();if(db.sound)sound.say('hello');else toast('当前存档已静音，点右上角喇叭打开声音')
+ upNext(db.completed);config();map();if(db.sound)sound.say('hello');else toast('当前存档已静音，点右上角喇叭打开声音')
 }
 function manage(){
  // Re-read the three entries once. Deletion is tied to this exact snapshot.
@@ -170,8 +172,42 @@ function map(){
  if(!slots.persistent)toast('浏览器未开启存储，本次进度只能暂时保留')
 }
 const resizeObserver=new ResizeObserver(layout);resizeObserver.observe(app)
+function waitForSpeech(groups,next){
+ const keys=groups.filter(k=>!loadedGroup(k))
+ if(!db.sound||!keys.length)return false
+ const dlg=document.createElement('dialog')
+ dlg.className='compact travel'
+ dlg.innerHTML=img('boat','gateFox')+'<h2>小船正在送来英语声音</h2><progress max="100"></progress><p role="status"></p><button class="soft" hidden>再试一次</button><button class="textbtn">返回</button>'
+ document.body.append(dlg)
+ const bar=dlg.querySelector('progress'),label=dlg.querySelector('p'),retry=dlg.querySelector('.soft')
+ let timer
+ function closeWait(){clearInterval(timer);dlg.close();dlg.remove()}
+ dlg.querySelector('.textbtn').onclick=closeWait
+ dlg.oncancel=closeWait
+ function show(){
+  const percent=progress(keys);bar.value=percent
+  label.textContent='正在准备这一关 · '+percent+'%'
+ }
+ async function run(){
+  retry.hidden=true;show();timer=setInterval(show,130)
+  try{
+   await Promise.all(keys.map(k=>getGroup(k)))
+   if(!dlg.isConnected)return
+   closeWait();next()
+  }catch{
+   clearInterval(timer)
+   label.textContent='声音还没送到，请检查网络再试。'
+   retry.hidden=false
+  }
+ }
+ retry.onclick=run
+ dlg.showModal();run()
+ return true
+}
 function start(id){
  if(!Number.isInteger(id)||id<0||id>=20||id>db.completed)return
+ upNext(id)
+ if(waitForSpeech(groupsForLesson(id),()=>start(id)))return
  reset('play');db.last=id;save()
  const first=id===db.completed
  dispose=play({app,db,l:lessons[id],save,icon,img,homeBtn,audioBtn,dust,sparkle,at,complete:()=>complete(id,first),finish:()=>finish(id,first),toast,pause:()=>{if(restDue){rest();return true}return false}})
@@ -179,6 +215,8 @@ function start(id){
 // A parent can lend the child a practice session without leaving settings open.
 function practice(id){
  if(!lessons[id]||!active)return
+ upNext(id)
+ if(waitForSpeech(groupsForLesson(id),()=>practice(id)))return
  reset('play')
  practiceId=id
  practiceWorld=lessons[id].world
@@ -210,6 +248,7 @@ function changeIsland(i){
  panel.querySelector('.pickArea').outerHTML=picker(db,img,icon,i)
 }
 function revisit(l){
+ if(waitForSpeech(neededFor([...l.words,'thank-you','splash']),()=>revisit(l)))return
  reset('play')
  dispose=play({app,db,l,save,icon,img,homeBtn,audioBtn,dust,sparkle,at,toast,
    pause:()=>{if(restDue){rest();return true}return false},
@@ -463,6 +502,8 @@ document.addEventListener('click',e=>{
  if(a==='locked'){sound.fx('tap');b.animate([{scale:1},{scale:1.15},{scale:1}],350);return}
  if(a==='boat'&&crossing(db)){revisit(crossing(db));return}
  if(a==='balloon'){
+  const trip=(db.flights||0)%4
+  if(waitForSpeech(['friends','first',['food','tide','bloom','bed'][trip]],()=>b.click()))return
   reset('flight')
   dispose=flight({app,db,img,save,homeBtn,audioBtn,dust,sparkle,at,icon})
   return
@@ -486,8 +527,10 @@ document.addEventListener('voiceblocked',()=>{
 document.addEventListener('touchend',sound.unlock,{passive:true})
 document.addEventListener('pointerdown',sound.unlock,{passive:true})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.open&&active&&screen!=='map')map()})
-export function launch(images){
- mount(images)
+export async function launch(packs,bytes){
+ mount(await prime(packs,bytes))
  choose()
- setTimeout(prepare,300)
+ const recent=shown.map(s=>s.data).filter(d=>d&&!d.unreadable).sort((a,b)=>b.savedAt-a.savedAt)[0]
+ upNext(recent?.completed||0)
+ setTimeout(()=>background(preparing,sound.allowMusic).then(prepare),120)
 }
